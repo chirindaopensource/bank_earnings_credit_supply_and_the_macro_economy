@@ -57,21 +57,21 @@ This repository contains an **independent**, professional-grade Python implement
 *   **Santiago Camara** (McGill University and Red-NIE)
 *   **Sanaa Latif** (McGill University)
 
-The reference is an arXiv preprint, not a journal article. The authors have no part in this repository, and this is not their code. The implementation was written from the manuscript alone, which names no public code or data package.
+The reference cited here is the arXiv preprint, not a journal article. The authors have no part in this repository, and it is not the authors' code: the manuscript names no public code or data package, and every transformation here was implemented from the manuscript alone.
 
-The project turns bank earnings news into a measure of credit supply and traces its effect on the economy. It does four things:
+The paper asks whether news about the balance sheets of Canada's largest banks moves credit supply and, through it, the wider economy. The project turns bank earnings news into a measure of credit supply and traces its effect in four steps:
 
-1. It measures how the share prices of Canada's six large banks react to each earnings announcement.
-2. It removes the part of that reaction that does not look like credit-supply news, using the movement of corporate bond spreads on the same dates.
-3. It estimates how spreads, asset prices, the exchange rate, the policy rate, output and prices respond over the next 36 months.
-4. It repeats the analysis under other rotations, specifications, samples and bank groups, and compares every result with the published figure.
+1. it measures how the share prices of Canada's six large banks react to each **earnings announcement**;
+2. it **purges** the part of that reaction that does not look like credit-supply news, using the movement of corporate bond spreads on the same dates;
+3. it estimates how spreads, asset prices, the exchange rate, the policy rate, output and prices **respond over the next 36 months**;
+4. it **repeats the analysis** under other rotations, specifications, samples and bank groups, and compares every result with the published figure.
 
-> **Reproduction status.** The pipeline is implemented from end to end, but **no result of the paper is reproduced here, and none can be from this repository alone.**
+> **Reproduction status.** The pipeline is implemented end to end, but **this repository does not reproduce any result of the paper, and none can be reproduced from this repository alone.**
 >
-> - **The data are not included.** The paper uses licensed Bloomberg data, the March 2026 vintage of the LCDMA database, and the U.S. bank surprises of Ottonello and Song (2025).
-> - **What has been run.** The notebook ships with a generator of synthetic feeds, and the full study (Tasks 1 to 25) runs on them. That run matches 25 of the 152 published values. This is expected: the values describe Canada, and the feeds do not. The [usage example](#usage) runs Tasks 1 to 18 on a second, richer synthetic data set with known effects.
-> - **What the published numbers are for.** Every figure quoted from the paper is a comparison target for the code. It is never presented as a result of this repository.
-> - **What the paper leaves open.** Nine choices are not stated in the manuscript. Each has a declared default and a tag, GAP-G1 to GAP-G9 (see [Customization](#customization)).
+> - **The data are not bundled.** The paper uses licensed Bloomberg data, the March 2026 vintage of the LCDMA database and the U.S. bank surprises of Ottonello and Song (2025), none of which is redistributed here.
+> - **What has been run.** The notebook ships with a generator of synthetic feeds, and the full study (Tasks 1 to 25) runs on them. That run matches 25 of the 152 published values, which is expected: the values describe Canada, and the feeds do not. The [usage example](#usage) runs Tasks 1 to 18 on a second, richer synthetic data set with known effects planted in it.
+> - **What remains a target.** Every figure quoted from the paper is a comparison value for the code; it is never presented as a result of this repository.
+> - **What the paper does not disclose.** Nine choices are not stated in the manuscript. Each has a declared default and a gap tag, GAP-G1 to GAP-G9 (see [Customization](#customization)).
 
 ## Table of Contents
 
@@ -98,47 +98,41 @@ The project turns bank earnings news into a measure of credit supply and traces 
 
 This project implements the methodology of Camara and Latif (2026). Its core is the Jupyter notebook `bank_earnings_credit_supply_and_the_macro_economy_draft.ipynb`.
 
-- **Callable count.** The code defines **578 top-level functions and 19 classes**. Counting methods and nested helper functions as well gives 606 callables.
-- **Organisation.** The code is organised as **25 tasks**, each in its own cell with a final orchestrator.
-- **Key callable.** `master_orchestrator_task_19` runs Tasks 1 to 18 in one call. The usage example demonstrates it.
+- **Callable count.** The notebook's code defines **578 top-level functions and 19 classes**; counting methods and nested helper functions as well gives 606 callables.
+- **Organisation.** The code is organised as **25 tasks** in nine phases, each task in its own cell and each ending with its final orchestrator.
+- **Key callable.** Task 19 holds `master_orchestrator_task_19`, the end-to-end interface of the study and the callable demonstrated in the usage example. It runs Tasks 1 to 18 in one call, from the seven raw feeds to the local projections and their instrumental-variable version.
 
-<div align="center">
-  <a href="https://github.com/chirindaopensource/bank_earnings_credit_supply_and_the_macro_economy/blob/main/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png">
-    <img src="https://raw.githubusercontent.com/chirindaopensource/bank_earnings_credit_supply_and_the_macro_economy/main/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png" alt="Inputs, processes and outputs of the study in 19 stages" width="100%">
-  </a>
-</div>
+**The question.** Does news about banks' balance sheets reach aggregate financial conditions and the real economy? The question is hard to answer because a bank's share price moves not only with credit supply but also with loan demand, borrower quality, risk premia and monetary policy.
 
-*Overview of the pipeline in 19 stages. The finding shown is the paper's: output rises by about 0.4 percent, with a peak 12 to 15 months after a one-standard-deviation favourable shock.*
+**The setting.** Canada's banking system is dominated by six listed banks (Royal Bank of Canada, Toronto-Dominion, Bank of Montreal, Scotiabank, CIBC and National Bank), so an earnings release by one of them is news about a large share of domestic lending.
 
-**The question.** Does news about banks' balance sheets reach aggregate financial conditions and the real economy? The question is hard to answer because a bank's share price also moves with loan demand, borrower quality, risk premia and monetary policy.
+**The identification.** The paper builds on Ottonello and Song (2025), who measure share-price reactions in narrow windows around U.S. earnings announcements, and adapts the idea to daily Canadian data with a window that depends on the time of the release. It then uses a sign argument: stronger bank balance sheets should raise bank share prices **and** lower corporate spreads.
 
-**The setting.** Canada's banking system is dominated by six listed banks: Royal Bank of Canada, Toronto-Dominion, Bank of Montreal, Scotiabank, CIBC and National Bank. An earnings release by one of them is news about a large share of domestic lending.
-
-**The identification.** The paper builds on Ottonello and Song (2025), who measure share-price reactions in narrow windows around U.S. earnings announcements. It adapts the idea to daily Canadian data with a window that depends on the time of the release. It then uses a sign argument: stronger bank balance sheets should raise bank share prices **and** lower corporate spreads.
-
-**The results the paper reports.** After a one-standard-deviation favourable shock:
+**What the paper reports.** After a one-standard-deviation favourable shock:
 
 | Outcome | Reported response | Horizon |
 | --- | --- | --- |
-| Corporate spread | about −3 basis points on impact, then −5 to −8 basis points | months 4 to 8; near zero by month 15 |
-| Real market value of the six banks | about +2 percent | months 6 to 10 |
-| Equity index (TSX) | +1.5 to +2 percent | around month 12 |
-| USD/CAD exchange rate | −0.5 to −0.8 percent (the Canadian dollar appreciates) | months 8 to 12 |
-| Bank of Canada policy rate | about +0.15 percentage points | months 12 to 18 |
-| GDP | about +0.4 percent, then a reversal | months 12 to 15 |
-| Consumer prices | flat, later −0.1 to −0.2 percent | late horizons |
+| Corporate spread | About −3 basis points on impact, then −5 to −8 basis points | Months 4 to 8; near zero by month 15 |
+| Real market value of the six banks | About +2 percent | Months 6 to 10 |
+| Equity index (TSX) | +1.5 to +2 percent | Around month 12 |
+| USD/CAD exchange rate | −0.5 to −0.8 percent (the Canadian dollar appreciates) | Months 8 to 12 |
+| Bank of Canada policy rate | About +0.15 percentage points | Months 12 to 18 |
+| GDP | About +0.4 percent, then a reversal | Months 12 to 15 |
+| Consumer prices | Flat, later −0.1 to −0.2 percent | Late horizons |
 
-**How strong the evidence is.** The paper is open about its weakest link. The sign restriction rests on a negative link between bank returns and spread changes, and that link is imprecise: the pooled slope is −0.123 with a standard error of 0.077 ($p=0.112$). The restriction also cannot rule out favourable risk-premium news, which moves both prices in the same way.
+**How strong the evidence is.** The paper is open about its weakest link. The sign restriction rests on a negative link between bank returns and spread changes, and that link is imprecise: the pooled slope is −0.123 with a standard error of 0.077 ($p=0.112$). The restriction also cannot rule out favourable risk-premium news, which moves both prices in the same direction.
 
 ## Theoretical Background
 
-**The model.** A two-period model supplies the signs. A small number $N$ of banks compete in quantities for loans. Bank $i$ funds loans $\ell_{i}$ with deposits, net worth $n_{i}$ and costly external equity $e_{i}$, under a leverage limit:
+The equations below follow the paper's numbering, eqs. (1) to (5), and are written as the implementation computes them.
+
+**The model.** A two-period model supplies the signs. A small number $N$ of banks compete in quantities for loans, and bank $i$ funds loans $\ell_{i}$ with deposits, net worth $n_{i}$ and costly external equity $e_{i}$, under a leverage limit:
 
 $$
 \ell_{i}=d_{i}+n_{i}+e_{i},\qquad \Psi(e_{i})=\frac{\kappa}{2}e_{i}^{2},\qquad \ell_{i}\le\lambda(n_{i}+e_{i}).
 $$
 
-Loan demand is $R(L)=\bar{A}(1-L)$. When the leverage limit binds, the symmetric equilibrium is:
+Loan demand is $R(L)=\bar{A}(1-L)$, and when the leverage limit binds the symmetric equilibrium is
 
 $$
 \ell^{\ast}=\frac{B_{0}+\frac{\kappa}{\lambda}n}{D},\qquad B_{0}=\bar{A}-R_{D}\left(1-\frac{1}{\lambda}\right),\qquad D=\bar{A}(N+1)+\frac{\kappa}{\lambda^{2}}.
@@ -150,29 +144,29 @@ $$
 \frac{\partial V_{i}}{\partial n_{i}}\gt 0,\qquad \frac{\partial L^{\ast}}{\partial n_{i}}=\frac{\kappa/\lambda}{D}\gt 0,\qquad \frac{\partial S^{\ast}}{\partial n_{i}}=-\bar{A}\frac{\kappa/\lambda}{D}\lt 0.
 $$
 
-The model is illustrative and is not calibrated. It supplies a sign pattern, not magnitudes.
+The model is illustrative and is not calibrated: it supplies a sign pattern, not magnitudes.
 
-**The announcement return.** The window depends on the time of the release. With prices in logs and the return multiplied by 100:
+**The announcement return.** The return window depends on the time of the release. Prices are in logs and the return is multiplied by 100:
 
 | Release time | Return $\Delta p_{i,t}^{ER}$ | Spread change $\Delta OAS_{t}$ |
 | --- | --- | --- |
-| Before the open, or no timestamp | previous close to open | previous session to announcement day |
-| During the session | open to close | previous session to announcement day |
-| After the close | close to next open | announcement day to next session |
+| Before the open, or no timestamp | Previous close to open | Previous session to announcement day |
+| During the session | Open to close | Previous session to announcement day |
+| After the close | Close to next open | Announcement day to next session |
 
-**The raw shock.** Returns are weighted by each bank's share of market value in the **previous** quarter, so the weights cannot respond to the news:
+**The raw shock.** Returns are weighted by each bank's share of market value in the **previous** quarter, so that the weights cannot respond to the news:
 
 $$
 v_{t}=\sum_{i=1}^{N}\omega_{i,q(t)-1}\thinspace\Delta p_{i,t}^{ER},\qquad \omega_{i,q}=\frac{MC_{i,q}}{\sum_{j}MC_{j,q}}.
 $$
 
-**The purged shock.** The raw shock is split into a credit-supply part and a remainder that are uncorrelated and have opposite links with the spread:
+**The purged shock.** The raw shock is split into a credit-supply part and a remainder, which are uncorrelated and have opposite links with the spread:
 
 $$
 v_{t}=v_{t}^{CS}+v_{t}^{C},\qquad \operatorname{cov}(v_{t}^{CS},\Delta OAS_{t})\lt 0,\qquad \operatorname{cov}(v_{t}^{C},\Delta OAS_{t})\gt 0.
 $$
 
-The notebook orthogonalises $z_{t}=(v_{t},\Delta OAS_{t})'$ with a Cholesky factor $P$ of its covariance matrix, then rotates it by an angle $\theta$. The columns of $C(\theta)=PR(\theta)$ give the two parts. Many angles satisfy the signs, so the data identify a set and not a point. The benchmark takes the middle of the admissible range, following Jarociński (2022):
+The notebook orthogonalises $z_{t}=(v_{t},\Delta OAS_{t})'$ with a Cholesky factor $P$ of its covariance matrix and rotates it by an angle $\theta$; the columns of $C(\theta)=PR(\theta)$ give the two parts. Because many angles satisfy the signs, the data identify a set and not a point, and the benchmark takes the middle of the admissible range, following Jarociński (2022):
 
 $$
 \theta(w)=\theta_{\min}+w\left(\theta_{\max}-\theta_{\min}\right),\qquad w=0.50.
@@ -180,36 +174,36 @@ $$
 
 The paper reports an admissible range of 0 to 86.8 degrees and a benchmark angle of 43.41 degrees.
 
-**Local projections (eqs. 1 to 3).** Shocks are summed by month and divided by their standard deviation. Each horizon is a separate regression:
+**Local projections (eqs. 1 to 3).** Shocks are summed by month and divided by their standard deviation, and each horizon is a separate regression:
 
 $$
 Y_{t+h}^{(h)}=\alpha_{h}+\beta_{h}v_{t}^{CS}+\Gamma_{h}'X_{t-1}+u_{t+h}^{(h)},\qquad h=0,\dots,36.
 $$
 
-Log outcomes use the cumulative change $y_{t+h}-y_{t-1}$. The corporate spread, the policy rate and the other spreads use the level $y_{t+h}$. The unemployment rate uses the change in its level. Standard errors are Newey–West with 36 lags.
+Log outcomes use the cumulative change $y_{t+h}-y_{t-1}$; the corporate spread, the policy rate and the other spreads use the level $y_{t+h}$; and the unemployment rate uses the change in its level. Standard errors are Newey–West with 36 lags.
 
-**Instrumental variables (eqs. 4 and 5).** The purged shock is also used as an instrument for the spread itself:
+**Instrumental variables (eqs. 4 and 5).** The purged shock also serves as an instrument for the spread itself:
 
 $$
 Y_{t+h}^{(h)}=\alpha_{h}+\theta_{h}\thinspace\widehat{OAS}_{t}+\Gamma_{h}'X_{t-1}+u_{t+h}^{(h)},\qquad OAS_{t}=\pi v_{t}^{CS}+\Lambda'X_{t-1}+\eta_{t}.
 $$
 
-The paper reports first-stage $F$ statistics from 10.18 to 13.15, which is marginal. The notebook therefore adds Anderson–Rubin intervals, which stay valid with a weak instrument. The instrument is the same shock as in eq. (1), so this step restates the results in units of the spread. It is not independent evidence.
+The paper reports first-stage $F$ statistics from 10.18 to 13.15, which is marginal, so the notebook adds Anderson–Rubin intervals, which stay valid with a weak instrument. Because the instrument is the same shock as in eq. (1), this step restates the results in units of the spread; it is not independent evidence.
 
 ## Features
 
-- **25-task modular design.** Each task is one notebook cell with typed, documented functions and its own orchestrator.
-- **One entry point.** `master_orchestrator_task_19` runs Tasks 1 to 18 and returns every intermediate result. Twelve override keys cover the paper's robustness designs.
-- **Strict input checks.** Twenty-four assertions test the schemas, keys, calendars and sample sizes of the seven feeds before any estimation. A failed assertion stops the run.
-- **Two kinds of gate.** Sample sizes must match exactly. Estimates are compared within tolerances, and a difference is logged as `[DRIFT]` and never hidden.
+- **25-task modular architecture.** Each task is one notebook cell with typed, documented functions and its own final orchestrator.
+- **One entry point.** `master_orchestrator_task_19` runs Tasks 1 to 18 and returns every intermediate result; twelve override keys cover the paper's robustness designs.
+- **Strict input checks.** Twenty-four assertions test the schemas, keys, calendars and sample sizes of the seven feeds before any estimation, and a failed assertion stops the run.
+- **Two kinds of gate.** Sample sizes must match exactly. Estimates are compared within tolerances, and a difference is logged as `[DRIFT]`, never hidden.
 - **No look-ahead.** Weights use the previous quarter, controls are dated one month or more before the shock, and U.S. surprises must come strictly before the Canadian announcement.
-- **No silent imputation.** Missing sessions are never filled forward, and an absent series is marked unavailable. The one imputation is the paper's own: a release without a timestamp counts as before the open.
+- **No silent imputation.** Missing sessions are never filled forward and an absent series is marked unavailable; the one imputation is the paper's own, under which a release without a timestamp counts as before the open.
 - **Checked algebra.** The split of the shock, its orthogonality and its variance identity are verified at $10^{-10}$ or tighter.
-- **Exact rotation.** A sweep over the first quadrant in steps of 0.01 degrees finds the admissible range, which is checked against its closed form.
+- **Exact rotation.** A sweep over the first quadrant in steps of 0.01 degrees finds the admissible range, which is then checked against its closed form.
 - **Robust inference.** Newey–West errors with 68 and 90 percent bands for the projections, and Anderson–Rubin intervals for the instrumental-variable version.
 - **Declared gaps.** Every choice the paper does not state is logged as `[UNSPECIFIED IN MANUSCRIPT]` with its gap tag.
-- **Audit trail.** Each task appends a ledger record with SHA-256 digests of its inputs and outputs. Task 25 writes a manifest of all artefacts.
-- **Self-contained notebook.** Every import sits in one cell. There are no module folders, neural networks or language-model calls.
+- **Audit trail.** Each task appends a ledger record with SHA-256 digests of its inputs and outputs, and Task 25 writes a manifest of all artefacts.
+- **Self-contained notebook.** Every import sits in one cell, and there are no module folders, neural networks or language-model calls.
 
 ## Methodology Implemented
 
@@ -217,31 +211,31 @@ The notebook works through the paper in nine phases.
 
 **Phase I: Ingestion (Tasks 1 and 2).**
 
-- *Task 1* checks the seven feeds against their schemas, the 24 assertions and the time-zone and vintage declarations.
-- *Task 2* sorts and cleanses the feeds, audits missing values and reconciles the feeds with each other.
+- *Task 1* checks the seven feeds against their schemas, the 24 ingestion assertions and the time-zone and vintage declarations.
+- *Task 2* sorts and cleanses the feeds, audits missing values and reconciles the feeds with one another.
 
 **Phase II: Events and returns (Tasks 3 to 5).**
 
-- *Task 3* keeps the earnings releases and classifies each one by time, using the actual session hours of the day.
+- *Task 3* keeps the earnings releases and classifies each one by its time of release, using the actual session hours of the day.
 - *Task 4* computes the three-branch announcement return and the close-to-close return.
-- *Task 5* aligns the daily spread change to each event and measures how much the window mismatch weakens the link.
+- *Task 5* aligns the daily spread change to each event and measures how much the window mismatch weakens the link between the two.
 
 **Phase III: Common sample and validation (Tasks 6 to 9).**
 
-- *Task 6* goes from 543 announcements to the 540-event common sample and the 539-event display sample.
+- *Task 6* reduces the 543 announcements to the 540-event common sample and the 539-event display sample.
 - *Task 7* compares announcement days with other days (Tables 1 and 2).
 - *Task 8* regresses the announcement return on the earnings surprise (Figures 3 and 12).
 - *Task 9* tests the returns for serial correlation in event time (Table 3, Figures 13 to 15).
 
 **Phase IV: The shock (Tasks 10 to 12).**
 
-- *Task 10* computes the lagged weights and the raw shock.
-- *Task 11* orthogonalises, finds the admissible rotations and selects the benchmark (Table 4).
+- *Task 10* computes the lagged market-value weights and the raw shock.
+- *Task 11* orthogonalises the two series, finds the admissible rotations and selects the benchmark (Table 4).
 - *Task 12* builds the poor man's version, which keeps an event only when the share price and the spread move in opposite directions.
 
 **Phase V: Months, external gate and panel (Tasks 13 to 15).**
 
-- *Task 13* sums the shocks by month and scales them. A month without events gets zero.
+- *Task 13* sums the shocks by month and scales them, giving a month without events a zero.
 - *Task 14* tests whether the last three U.S. bank surprises predict the shocks (Table 5).
 - *Task 15* assembles the monthly panel of outcomes, with month-end spreads and market values.
 
@@ -253,35 +247,39 @@ The notebook works through the paper in nine phases.
 
 **Phase VII: Orchestration and core robustness (Tasks 19 to 21).**
 
-- *Task 19* runs Tasks 1 to 18 under one set of overrides, and repeats the analysis at five rotation angles (Figures 17 and 18).
-- *Task 20* uses two control lags, or adds a linear trend (Figures 19 and 20).
+- *Task 19* runs Tasks 1 to 18 under one set of overrides and repeats the analysis at five rotation angles (Figures 17 and 18).
+- *Task 20* re-estimates with two control lags, or with an added linear trend (Figures 19 and 20).
 - *Task 21* rebuilds everything on the pre-2020 and post-2010 samples (Figures 21 and 22).
 
 **Phase VIII: Bank exclusion and further outcomes (Tasks 22 and 23).**
 
 - *Task 22* rebuilds the shock without RBC, without TD and without both (Figures 23 to 25).
-- *Task 23* estimates 21 further outcomes: spreads, credit, sectors and the labour market (Figures 7, 8 and 26 to 28).
+- *Task 23* estimates 21 further outcomes covering spreads, credit, sectors and the labour market (Figures 7, 8 and 26 to 28).
 
 **Phase IX: Verification and reporting (Tasks 24 and 25).**
 
 - *Task 24* compares the results with 152 published values and writes a report with a likely source for each difference.
 - *Task 25* draws Figures 2 to 28 and writes Tables 1 to 5 and the package manifest.
 
+The diagram below illustrates the Inputs, Processes and Outputs (IPOs) of the implemented approach:
+
+<div align="center">
+  <a href="https://github.com/chirindaopensource/bank_earnings_credit_supply_and_the_macro_economy/blob/main/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png">
+    <img src="https://raw.githubusercontent.com/chirindaopensource/bank_earnings_credit_supply_and_the_macro_economy/main/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png" alt="Inputs, processes and outputs of the bank earnings credit-supply pipeline" width="100%">
+  </a>
+</div>
+
 ## Core Components (Notebook Structure)
 
-All code lives in one notebook:
+All code lives in one notebook. The notebook is laid out as follows:
 
-- **Front matter.** An empty code cell and three Markdown cells: a README placeholder, the paper's details and a summary of the paper.
-- **Imports.** One cell under *Import Essential Modules*.
-- **Implementation.** Under *Draft 1*:
-  - *Supporting Definitions*: `STUDY_CONFIG` and the shared logger;
-  - *Study Inputs*: `build_study_feeds`, the generator of synthetic feeds;
-  - the 25 task cells;
-  - *Study Execution*, which runs Tasks 1 to 25 on the synthetic feeds.
+- **Front matter.** An empty code cell, then three Markdown cells: a README placeholder, *Paper* and *Paper Summary*.
+- **Imports.** The import cell sits under *Import Essential Modules*.
+- **Implementation.** Under *Draft 1* come the Supporting Definitions cell (`STUDY_CONFIG` and the shared logger), the Study Inputs cell (`build_study_feeds`, the generator of synthetic feeds), the 25 task cells and the Study Execution cell, which runs Tasks 1 to 25 on the synthetic feeds. Each task cell ends with its final orchestrator.
 
 | Task | Title | Functions | Classes | Final orchestrator |
-| --- | --- | --- | --- | --- |
-| – | Study Inputs | 1 | 0 | `build_study_feeds` |
+| --- | --- | ---: | ---: | --- |
+| — | Study Inputs | 1 | 0 | `build_study_feeds` |
 | 1 | Validate ingested data structures against the authoritative schema | 27 | 9 | `run_task_1` |
 | 2 | Cleanse and normalize the data | 27 | 4 | `run_task_2` |
 | 3 | Extract earnings events and classify announcement timing | 17 | 1 | `run_task_3` |
@@ -312,89 +310,89 @@ Functions and classes are counted at the top level of each cell.
 
 ## Key Callable: `master_orchestrator_task_19`
 
-`master_orchestrator_task_19(feeds, config, overrides=None, *, output_root)` is the study's end-to-end interface.
+```python
+def master_orchestrator_task_19(
+    feeds: Mapping[str, pd.DataFrame],
+    config: Mapping[str, Any],
+    overrides: Mapping[str, Any] | None = None,
+    *,
+    output_root: Path | str,
+) -> Mapping[str, Any]: ...
+```
 
-**What it does:**
+| Argument | Contract |
+| --- | --- |
+| `feeds` | A mapping with the seven raw DataFrames, keyed `df_f1` to `df_f7`. |
+| `config` | The study configuration: `config.yaml` read into a dictionary. |
+| `overrides` | `None` for the paper's benchmark, or a mapping with any of twelve keys: `rotation_w`, `control_lags`, `add_trend`, `include_covid`, `sample_start`, `sample_end`, `excluded_banks`, `outcome_list`, `add_own_lags`, `checkpoint_from`, `exit_after` and `output_subdir`. |
+| `output_root` | The folder that receives every result. It is keyword-only. |
 
-1. It validates the arguments and resolves `overrides` once, rejecting any unknown key.
-2. It builds a stage plan from `checkpoint_from` and `exit_after`.
-3. It runs the planned tasks in order and passes each result to the next task.
-4. It writes every artefact beneath `output_root`, with a ledger record for each task.
+**Execution.** The function validates its arguments and resolves `overrides` once, rejecting any unknown key. It then builds a stage plan from `checkpoint_from` and `exit_after`, runs the planned tasks in order, passing each result to the next task, and writes every artefact beneath `output_root`, with a ledger record for each task.
 
-**Inputs:**
+Three conditions govern a run:
 
-- `feeds`: a mapping with the seven DataFrames `df_f1` to `df_f7`.
-- `config`: the study configuration, read from `config.yaml`.
-- `overrides`: `None` for the benchmark, or a mapping with any of twelve keys: `rotation_w`, `control_lags`, `add_trend`, `include_covid`, `sample_start`, `sample_end`, `excluded_banks`, `outcome_list`, `add_own_lags`, `checkpoint_from`, `exit_after` and `output_subdir`.
-- `output_root`: the folder for all results. It can only be given by name.
+- **The ingestion contract.** The function raises when an argument has the wrong type, when an override is unknown or out of range, or when a feed breaks the ingestion contract.
+- **Strict sample sizes.** A sample size that is not met raises as well. The one exception is the 276-event sample of Table 5, for which the function uses the events it observes and logs the difference.
+- **Shared folders.** A variant writes its shocks, panels and estimates to `estimates/<output_subdir>`, but Tasks 1 to 6 and Task 17 also use the shared root folders, so a variant that starts from `"raw"` can overwrite early benchmark files; use a new `output_root` when in doubt.
 
 **Returns.** A read-only mapping from `Task_01` to `Task_18` for the tasks that ran. With `exit_after="extended"` it also holds `rotation_ladder` and `rotation_sensitivity`.
 
-**It raises when:**
-
-- an argument has the wrong type, or an override is unknown or out of range;
-- a feed breaks the ingestion contract;
-- a strict sample size is not met. The exception is the 276-event sample of Table 5: the function then uses the events it observes and logs the difference.
-
-**Variant runs share some folders.** A variant writes its shocks, panels and estimates to `estimates/<output_subdir>`. Tasks 1 to 6 and Task 17 also use the shared root folders, so a variant that starts from `"raw"` can overwrite early benchmark files. Use a new `output_root` when in doubt.
-
 ### The other entry points
 
-Every task has its own orchestrator, listed in the table above. After the benchmark run, `run_rotation_sensitivity_task_19` and `run_task_20` to `run_task_25` complete the study. The *Study Execution* cell shows the exact calls.
+- `run_rotation_sensitivity_task_19(...)` repeats the analysis at five rotation angles (Figures 17 and 18).
+- `run_task_20(...)` and `run_task_21(...)` run the specification and sample robustness checks.
+- `run_task_22(...)` rebuilds the shock without one or two banks, and `run_task_23(...)` estimates the 21 further outcomes.
+- `run_task_24(...)` verifies the results against the 152 published values, and `run_task_25(...)` draws the figures, writes the tables and seals the package manifest.
 
-[`key_callables_discussion.txt`](key_callables_discussion.txt) gives the inputs, process, outputs and equations of all 25 orchestrators.
+Every task also has its own orchestrator, listed in the table above. The *Study Execution* cell shows the exact calls, and [`key_callables_discussion.txt`](key_callables_discussion.txt) gives the inputs, process, outputs and equations of all 25 orchestrators.
 
 ## Prerequisites
 
-- **Python 3.14.** The notebook was verified on Python 3.14.6 (Anaconda). Other versions are untested.
-- **Third-party packages imported by the notebook:** `numpy`, `pandas`, `scipy`, `statsmodels` and `matplotlib`. Everything else it imports is in the standard library.
+- **Python 3.14.** The verification interpreter was Python 3.14.6 (Anaconda); other interpreter versions are untested.
+- **Third-party packages imported by the notebook:** `numpy`, `pandas`, `scipy`, `statsmodels` and `matplotlib`. Everything else is the standard library.
 - **Needed but not imported by name:** `pyarrow`, for Parquet files and pandas' Arrow strings, and `tzdata`, for time zones on Windows.
 - **For the usage example only:** `PyYAML` and `Faker`.
-- **Verified versions:** NumPy 2.4.6, pandas 3.0.3, SciPy 1.18.0, statsmodels 0.14.6, Matplotlib 3.11.0, PyArrow 23.0.1, tzdata 2026.2, PyYAML 6.0.3 and Faker 40.83.0. `requirements.txt` pins these versions.
-- **Hardware.** A laptop without a graphics card is enough. The full study takes several minutes.
-- **Data licences.** A run on the real data needs access to Bloomberg. The notebook itself calls no outside service.
+- **Verified versions:** NumPy 2.4.6, pandas 3.0.3, SciPy 1.18.0, statsmodels 0.14.6, Matplotlib 3.11.0, PyArrow 23.0.1, tzdata 2026.2, PyYAML 6.0.3 and Faker 40.83.0. `requirements.txt` pins them.
+- **Compute.** A laptop without a graphics card is enough, and the full study takes several minutes.
+- **Data licences.** A run on the real data needs access to Bloomberg; the notebook itself calls no outside service.
 
 ## Installation
 
 1. **Clone the repository:**
-
    ```sh
    git clone https://github.com/chirindaopensource/bank_earnings_credit_supply_and_the_macro_economy.git
    cd bank_earnings_credit_supply_and_the_macro_economy
    ```
 
 2. **Create and activate a virtual environment:**
-
    ```sh
    python -m venv .venv
    source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
    ```
 
 3. **Install the pinned packages:**
-
    ```sh
    python -m pip install -r requirements.txt
    ```
 
-4. **Open the notebook:**
-
+4. **Open the notebook from the repository root** and run its cells in order:
    ```sh
    jupyter notebook bank_earnings_credit_supply_and_the_macro_economy_draft.ipynb
    ```
 
 ## Input Data Structure
 
-The pipeline reads seven DataFrames. `config.yaml` declares their columns and types under `RAW_INPUT_SCHEMAS`, and Task 1 checks them.
+The study reads seven raw DataFrames. `config.yaml` declares their columns and types under `RAW_INPUT_SCHEMAS`, and Task 1 checks every feed against those declarations before any estimation.
 
 | Feed | Content | Source in the paper | Rows |
 | --- | --- | --- | --- |
-| `df_f1` | daily prices of the six banks, Canadian listings | Bloomberg | 34,056 |
-| `df_f2` | earnings releases, time stamps and earnings surprises | Bloomberg, event type "ER" | 543 |
-| `df_f3` | daily market values | Bloomberg | 34,056 |
-| `df_f4` | Canadian corporate option-adjusted spread | Bloomberg | daily |
-| `df_f5` | monthly macroeconomic series | LCDMA, March 2026 vintage | 270 or more |
+| `df_f1` | Daily prices of the six banks, Canadian listings | Bloomberg | 34,056 |
+| `df_f2` | Earnings releases, time stamps and earnings surprises | Bloomberg, event type "ER" | 543 |
+| `df_f3` | Daily market values | Bloomberg | 34,056 |
+| `df_f4` | Canadian corporate option-adjusted spread | Bloomberg | Daily |
+| `df_f5` | Monthly macroeconomic series | LCDMA, March 2026 vintage | 270 or more |
 | `df_f6` | U.S. bank surprises, raw and purged | Ottonello and Song (2025) | 828 or more before October 2020 |
-| `df_f7` | Toronto trading calendar with early closes | implied by the return windows | 5,676 sessions |
+| `df_f7` | Toronto trading calendar with early closes | Implied by the return windows | 5,676 sessions |
 
 The declared columns and types are:
 
@@ -406,24 +404,18 @@ The declared columns and types are:
 
 **`df_f4`** (4 columns): `date` (datetime64[ns]), `CA_CORP_OAS_BP` (float64), `oas_index_candidate_id` (str), `oas_available` (int8).
 
-**`df_f5`** (27 columns): `date` (datetime64[ns]), then float64 series:
-
-- *named in the paper:* `GDP_NEW`, `USCAD_NEW`, `CPI_ALL_CAN`, `TSX_CLO`, `BANK_RATE_L`;
-- *credit:* `BUSINESS_LOANS_NEW`, `PERSONAL_LOANS_NEW`, `RES_MORTGAGES_NEW`, `TOTAL_LOANS_NEW`;
-- *spreads:* `GOVT_SPREAD_1_3Y`, `GOVT_SPREAD_3_5Y`, `GOVT_SPREAD_5_10Y`, `MORTGAGE_SPREAD_1Y`, `MORTGAGE_SPREAD_5Y`;
-- *sectors:* `SECTOR_DURABLE_NEW`, `SECTOR_NONDURABLE_NEW`, `SECTOR_SERVICES_NEW`, `IND_PROD_NEW`, `OIL_MINING_PETROLEUM_GAS_NEW`, `CONSTRUCTION_NEW`, `RETAIL_TRADE_NEW`, `WHOLESALE_TRADE_NEW`, `FIN_INSURANCE_NEW`;
-- *labour market:* `EMPLOYMENT_NEW`, `UNEMP_RATE_NEW`, `HOURS_WORKED_NEW`.
+**`df_f5`** (27 columns): `date` (datetime64[ns]), then 26 float64 series: the five named in the paper (`GDP_NEW`, `USCAD_NEW`, `CPI_ALL_CAN`, `TSX_CLO`, `BANK_RATE_L`); the credit series `BUSINESS_LOANS_NEW`, `PERSONAL_LOANS_NEW`, `RES_MORTGAGES_NEW` and `TOTAL_LOANS_NEW`; the spreads `GOVT_SPREAD_1_3Y`, `GOVT_SPREAD_3_5Y`, `GOVT_SPREAD_5_10Y`, `MORTGAGE_SPREAD_1Y` and `MORTGAGE_SPREAD_5Y`; the sectors `SECTOR_DURABLE_NEW`, `SECTOR_NONDURABLE_NEW`, `SECTOR_SERVICES_NEW`, `IND_PROD_NEW`, `OIL_MINING_PETROLEUM_GAS_NEW`, `CONSTRUCTION_NEW`, `RETAIL_TRADE_NEW`, `WHOLESALE_TRADE_NEW` and `FIN_INSURANCE_NEW`; and the labour-market series `EMPLOYMENT_NEW`, `UNEMP_RATE_NEW` and `HOURS_WORKED_NEW`.
 
 **`df_f6`** (5 columns): `us_event_date` (datetime64[ns]), `s_US_raw` (float64), `s_US_purged` (float64), `s_US_raw_vintage` (str), `s_US_purged_vintage` (str).
 
 **`df_f7`** (5 columns): `date` (datetime64[ns]), `session_type` (str), `open_time` (time), `close_time` (time), `is_session` (int8).
 
-The paper names only five LCDMA codes. The other 21 names are placeholders for the series it describes (GAP-G9), so map your extract to them.
+The paper names only five LCDMA codes; the other 21 names are placeholders for the series it describes (GAP-G9), so map your extract to them.
 
 **Data access.** This repository ships no data.
 
-- **Bloomberg.** Prices, earnings events, market values and the corporate spread need a licence. Use the Canadian listings (tickers that end in `CN`). The paper does not name its spread index (GAP-G4).
-- **LCDMA.** The database of Fortin-Gagnon, Leroux, Stevanovic and Surprenant (2022) is available from its [project page](https://www.stevanovic.uqam.ca/DS_LCMD.html). The paper uses the March 2026 vintage.
+- **Bloomberg.** Prices, earnings events, market values and the corporate spread need a licence. Use the Canadian listings (tickers that end in `CN`); the paper does not name its spread index (GAP-G4).
+- **LCDMA.** The database of Fortin-Gagnon, Leroux, Stevanovic and Surprenant (2022) is available from its [project page](https://www.stevanovic.uqam.ca/DS_LCMD.html); the paper uses the March 2026 vintage.
 - **U.S. bank surprises.** See [Ottonello and Song (2025)](https://doi.org/10.1093/ej/ueaf119).
 
 ## Usage
@@ -2165,7 +2157,7 @@ Other studies in the paper use the same argument, for example `{"control_lags": 
 
 ## Output Structure
 
-**`master_orchestrator_task_19`** writes three folders beneath `output_root`. The main files are:
+**`master_orchestrator_task_19`** returns its results in memory and writes three folders beneath `output_root`: the cleansed feeds and intermediate panels, the estimates, and the logs. The main files are:
 
 ```text
 <output_root>/
@@ -2186,17 +2178,17 @@ Other studies in the paper use the same argument, for example `{"control_lags": 
 └── es_validation_results.parquet         # Figures 3 and 12
 ```
 
-**The other tasks** add the files below when the *Study Execution* cell runs:
+**The other orchestrators** add the files below when the *Study Execution* cell runs:
 
 | Task | Location | Content |
 | --- | --- | --- |
-| 19 | `estimates/rotation_w0.01` to `estimates/rotation_w0.99`, `logs/rotation_sensitivity.json` | five rotation angles |
-| 20 | `estimates/spec_lag2_trendFalse`, `estimates/spec_lag6_trendTrue`, `logs/spec_sensitivity.json` | two lags; linear trend |
-| 21 | `estimates/sample_pre2020`, `estimates/sample_post2010`, `logs/sample_sensitivity.json` | two sample periods |
-| 22 | `exclusion_RBC`, `exclusion_TD`, `exclusion_RBC_TD`, `logs/exclusion_sensitivity.json` | shocks rebuilt without one or two banks |
+| 19 | `estimates/rotation_w0.01` to `estimates/rotation_w0.99`, `logs/rotation_sensitivity.json` | Five rotation angles |
+| 20 | `estimates/spec_lag2_trendFalse`, `estimates/spec_lag6_trendTrue`, `logs/spec_sensitivity.json` | Two control lags; a linear trend |
+| 21 | `estimates/sample_pre2020`, `estimates/sample_post2010`, `logs/sample_sensitivity.json` | Two sample periods |
+| 22 | `exclusion_RBC`, `exclusion_TD`, `exclusion_RBC_TD`, `logs/exclusion_sensitivity.json` | Shocks rebuilt without one or two banks |
 | 23 | `estimates/extended`, `logs/extended_outcome_audit.json` | 21 further outcomes |
-| 24 | `output/verification_report.json`, `output/reconciliation_ledger.md` | verdicts on 152 published values |
-| 25 | `output/figures`, `output/tables`, `output/README.md`, `output/package_manifest.json` | 27 figures (PDF and PNG), 5 tables (LaTeX and Markdown), digests |
+| 24 | `output/verification_report.json`, `output/reconciliation_ledger.md` | Verdicts on 152 published values |
+| 25 | `output/figures`, `output/tables`, `output/README.md`, `output/package_manifest.json` | 27 figures (PDF and PNG), 5 tables (LaTeX and Markdown) and their digests |
 
 The *Study Execution* cell writes to `notebook_study_outputs` in the working directory. Figure 1 of the paper is a conceptual diagram and is not drawn.
 
@@ -2204,7 +2196,7 @@ The *Study Execution* cell writes to `notebook_study_outputs` in the working dir
 
 ```text
 bank_earnings_credit_supply_and_the_macro_economy/
-├── bank_earnings_credit_supply_and_the_macro_economy_draft.ipynb   # the notebook: Tasks 1-25
+├── bank_earnings_credit_supply_and_the_macro_economy_draft.ipynb      # the notebook: Tasks 1-25
 ├── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png   # Inputs-Processes-Outputs diagram, part 1
 ├── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_2.png   # part 2
 ├── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_3.png   # part 3
@@ -2217,72 +2209,72 @@ bank_earnings_credit_supply_and_the_macro_economy/
 └── README.md
 ```
 
-The implementation lives entirely in the notebook. There is no package or module folder. Run outputs are created at run time and are not tracked.
+The notebook defines every pipeline callable, and there is no package or module folder. Run outputs are generated at run time and are not tracked.
 
 ## Customization
 
-All settings live in `config.yaml` and its JSON twin `study_config.json`. The notebook defines the same dictionary as `STUDY_CONFIG`. For the paper's robustness designs, use the `overrides` argument and leave the configuration unchanged.
+All study parameters live in `config.yaml` and its JSON twin `study_config.json`, which hold the same 1,064 values; keep the two identical. Both match the `STUDY_CONFIG` dictionary that the notebook defines in its Supporting Definitions cell. For the paper's robustness designs, use the `overrides` argument of `master_orchestrator_task_19` and leave the configuration unchanged.
 
 | Section | What it controls |
 | --- | --- |
-| `STUDY_METADATA`, `DATA_PROVENANCE` | identity of the study, data vintages and sources |
-| `GLOBAL_TIMEZONE_CONVENTIONS` | time zone of each feed and the session hours |
-| `RAW_INPUT_SCHEMAS`, `INGESTION_ASSERTIONS` | columns, types, required sizes and the 24 assertions |
-| `UNIVERSE`, `SAMPLE_WINDOW` | the six banks, the outcome counts and the sample dates and sizes |
-| `DISPLAY_RULES` | the trim of extreme earnings surprises, for Figures 3 and 12 only |
-| `EQUATIONS` | eqs. (1) to (5): horizons, lags, cumulation rules and standard errors |
-| `ALGORITHMS` | timing classes, returns, weights, rotation, poor man's rule, robustness variants and external gate |
-| `THEORETICAL_MODEL` | the model's equilibrium, its maintained conditions and its signs |
-| `PREPROCESSING` | event filter, missing time stamps, month-end and quarter-end rules |
-| `PLOT_CONSTRUCTION` | panels, labels and axis ranges |
-| `GAP_REGISTER` | the nine choices the paper does not state |
-| `METHODOLOGICAL_NOTES` | known limits of the design |
-| `VERIFICATION_TARGETS` | 152 published values with tolerances |
-| `NETWORK_ARCHITECTURE`, `NETWORK_TRAINING`, `LLM_CONFIGURATION`, `REPLICATOR_ASSISTANT_SCAFFOLDING` | declarations that the study uses no neural network and no language model |
+| `STUDY_METADATA`, `DATA_PROVENANCE` | The identity of the study, the data vintages and the sources |
+| `GLOBAL_TIMEZONE_CONVENTIONS` | The time zone of each feed and the session hours |
+| `RAW_INPUT_SCHEMAS`, `INGESTION_ASSERTIONS` | Columns, types and required sizes of the seven feeds, and the 24 assertions |
+| `UNIVERSE`, `SAMPLE_WINDOW` | The six banks, the outcome counts, and the sample dates and sizes |
+| `DISPLAY_RULES` | The trim of extreme earnings surprises, for Figures 3 and 12 only |
+| `EQUATIONS` | Eqs. (1) to (5): horizons, lags, cumulation rules and standard errors |
+| `ALGORITHMS` | Timing classes, returns, weights, the rotation, the poor man's rule, the robustness variants and the external gate |
+| `THEORETICAL_MODEL` | The model's equilibrium, its maintained conditions and its signs |
+| `PREPROCESSING` | The event filter, missing time stamps, and the month-end and quarter-end rules |
+| `PLOT_CONSTRUCTION` | Panels, labels and axis ranges |
+| `GAP_REGISTER` | The nine choices the paper does not state |
+| `METHODOLOGICAL_NOTES` | The known limits of the design |
+| `VERIFICATION_TARGETS` | The 152 published values, with their tolerances |
+| `NETWORK_ARCHITECTURE`, `NETWORK_TRAINING`, `LLM_CONFIGURATION`, `REPLICATOR_ASSISTANT_SCAFFOLDING` | The declarations that the study uses no neural network and no language model |
 
 **The nine declared gaps:**
 
 | Gap | What the paper leaves open | Default used here |
 | --- | --- | --- |
-| GAP-G1 | exact list of control variables | six lags of seven macro-financial series, and the lagged COVID-19 indicator |
-| GAP-G2 | orthogonalisation and scale of the two series | lower Cholesky factor on unscaled data |
-| GAP-G3 | the effects matrix of Table 4 | Cholesky factor times rotation, as ratios of its entries |
-| GAP-G4 | identity of the Bloomberg spread index | recorded in `oas_index_candidate_id`; compare with Figure 4 |
-| GAP-G5 | deflator of bank market value | consumer price index |
-| GAP-G6 | units of the earnings surprise | Canadian dollars per share |
-| GAP-G7 | quarterly market value | last daily value of the quarter |
-| GAP-G8 | trading calendar | official Toronto sessions, with early closes |
-| GAP-G9 | codes of 21 further LCDMA series | placeholder names; an absent series is marked unavailable |
+| GAP-G1 | The exact list of control variables | Six lags of seven macro-financial series, and the lagged COVID-19 indicator |
+| GAP-G2 | The orthogonalisation and scale of the two series | A lower Cholesky factor on unscaled data |
+| GAP-G3 | The effects matrix of Table 4 | The Cholesky factor times the rotation, as ratios of its entries |
+| GAP-G4 | The identity of the Bloomberg spread index | Recorded in `oas_index_candidate_id`; compare with Figure 4 |
+| GAP-G5 | The deflator of bank market value | The consumer price index |
+| GAP-G6 | The units of the earnings surprise | Canadian dollars per share |
+| GAP-G7 | The quarterly market value | The last daily value of the quarter |
+| GAP-G8 | The trading calendar | Official Toronto sessions, with early closes |
+| GAP-G9 | The codes of 21 further LCDMA series | Placeholder names; an absent series is marked unavailable |
 
 **Cautions:**
 
-- **Targets are not settings.** The values in `VERIFICATION_TARGETS` are the paper's figures. Never edit one to make a run pass.
+- **Comparison values are not settings.** The values under `VERIFICATION_TARGETS` are the paper's figures. Never edit one to make a run pass.
 - **YAML and JSON store tuples as lists.** The pipeline accepts both.
-- **Strict sizes apply to every benchmark run.** A data extract with other counts stops at Task 1 or Task 6. Find the cause before you change a count.
-- **A changed configuration is a variant.** Report it as one, not as the study.
+- **Strict sizes apply to every benchmark run.** A data extract with other counts stops at Task 1 or Task 6, so find the cause before you change a count.
+- **Changed configurations are variants.** Report any run with a changed configuration as a variant, never as the study.
 
 ## Contributing
 
 Contributions are welcome. Please follow the conventions of the notebook:
 
-- **Style.** Follow PEP 8. Give every callable full type hints and a NumPy-style docstring, and put a comment before each line of code.
-- **Fidelity.** Do not depart from the paper's equations, windows or restrictions. Record every choice the paper leaves open in `GAP_REGISTER`.
-- **No look-ahead.** Use only information dated before the shock in weights, controls and predictors.
-- **One namespace.** All callables share the notebook's global namespace, so never reuse a name.
-- **Honesty.** Never present synthetic output as a finding, never return a published figure as a computed value, and never relax a tolerance to make a run pass.
-- **Tests.** Check new behaviour on synthetic data with known answers, and write only to temporary folders.
+- **Style.** Follow PEP 8, give every callable full PEP 484 type hints and a NumPy-style docstring, and put a comment before each line of code explaining what it does.
+- **Fidelity.** Do not depart from the paper's equations, return windows or sign restrictions. Record every choice the paper leaves open in `GAP_REGISTER` with its gap tag.
+- **No look-ahead.** Weights, controls and predictors may use only information dated before the shock.
+- **One namespace.** All callables share the notebook's global namespace, so never reuse a name another task defines, and rerun the notebook from the top after editing a cell.
+- **Honesty.** Never present synthetic output as a finding, never return a published figure as a computed value, and never relax a tolerance or a gate to make a run pass.
+- **Tests.** Check new behaviour on synthetic data with known answers, and write only to temporary directories.
 
 ## Recommended Extensions
 
-1. **Run the study on the real data.** This is the decisive step, because every published figure depends on it. Settle the spread index first (GAP-G4).
-2. **Report the whole identified set.** Show the range of responses over all admissible rotations beside the median one.
+1. **Run the study on the real data.** This is the decisive step, because every published figure depends on it; settle the spread index (GAP-G4) first.
+2. **Report the whole identified set.** Show the range of responses over all admissible rotations beside the median rotation.
 3. **Account for the estimated shock.** Bootstrap the events through the rotation and the projections, so that the bands include the uncertainty of the purging step.
 4. **Correct for many tests.** Use joint bands over the 37 horizons and the 28 outcomes.
-5. **Let the bandwidth grow with the horizon.** Compare it with the fixed 36 lags.
+5. **Horizon-dependent bandwidth.** Let the Newey–West bandwidth grow with the horizon, and compare the result with the fixed 36 lags.
 6. **Separate risk-premium news.** Add a third asset price and a third sign restriction.
-7. **Model the number of events.** Monthly sums are larger in months with more releases. Task 13 measures this link but does not adjust for it.
+7. **Model the number of events.** Monthly sums are larger in months with more releases; Task 13 measures this link but does not adjust for it.
 
-Report each extension beside the paper's specification and never in its place.
+Each extension should be reported beside the paper's specification, never in its place.
 
 ## License
 
