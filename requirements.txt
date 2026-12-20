@@ -1,0 +1,115 @@
+# ============================================================================#
+#
+#  Bank Earnings, Credit Supply & the Macroeconomy: Evidence from Canada
+#  -- requirements.txt
+#
+#  This file pins the Python packages needed to run the notebook
+#  bank_earnings_credit_supply_and_the_macro_economy_draft.ipynb, an
+#  independent Python implementation of "Bank Earnings, Credit Supply & the
+#  Macroeconomy: Evidence from Canada" by Santiago Camara and Sanaa Latif
+#  (2026). The notebook converts the earnings announcements of the six large
+#  Canadian banks into a sign-purged measure of bank net-worth news, and
+#  estimates how spreads, asset prices, the exchange rate, the policy rate,
+#  output and prices respond over horizons 0 to 36 months.
+#
+#  Contents:
+#  • Core runtime: the five third-party packages that the notebook's import
+#    cell imports (numpy, pandas, scipy, statsmodels, matplotlib)
+#  • Runtime support: packages the notebook needs but does not import by name
+#  • Transitive dependencies of statsmodels and matplotlib
+#  • Usage example: PyYAML and Faker; the notebook itself imports neither
+#  • Notebook environment: Jupyter Notebook and the IPython kernel
+#
+#  Technical Notes:
+#  • Python: verified on CPython 3.14.6 (64-bit, Windows) only; other
+#    versions are untested. The pinned SciPy requires Python 3.12 or later. A
+#    requirements file cannot enforce the interpreter version.
+#  • Every version below is the exact version of the verified environment
+#    (== pins).
+#  • Standard-library modules imported by the notebook need no installation:
+#    __future__ (annotations), copy, dataclasses, datetime, functools,
+#    hashlib, json, logging, math, pathlib, re, shutil, types, typing and
+#    zoneinfo.
+#  • Imported names: scipy.stats, statsmodels.api and
+#    statsmodels.stats.diagnostic.acorr_ljungbox; all ship with their wheels.
+#  • linearmodels and pandera are not needed. The notebook implements the
+#    instrumental-variable estimator and the schema checks itself.
+#  • No package calls a paid service: the notebook imports no
+#    language-model or HTTP client.
+#
+#  Install:
+#    python -m pip install -r requirements.txt
+#
+#  Paper Reference:
+#  Camara, S., & Latif, S. (2026). Bank Earnings, Credit Supply & the
+#  Macroeconomy: Evidence from Canada. arXiv preprint arXiv:2606.30381.
+#  https://arxiv.org/abs/2606.30381
+#
+#  Author: CS Chirinda
+#  License: MIT
+#  Version: 1.0.0
+#
+# ============================================================================#
+
+# -----------------------------------------------------------------------------
+# Core runtime: imported by the notebook's "Import Essential Modules" cell
+# -----------------------------------------------------------------------------
+# Arrays, logarithms, covariance, the Cholesky factor and the rotation sweep.
+numpy==2.4.6
+# The seven input feeds, event tables, monthly panels and result tables.
+pandas==3.0.3
+# scipy.stats: Welch t, Levene and Mann-Whitney tests, and the t, F and
+# chi-squared distributions.
+scipy==1.18.0
+# OLS with HC1, clustered and Newey-West errors, and the Ljung-Box test.
+statsmodels==0.14.6
+# Figures 2 to 28, saved as PDF and PNG.
+matplotlib==3.11.0
+
+# -----------------------------------------------------------------------------
+# Runtime support: needed, but not imported by name
+# -----------------------------------------------------------------------------
+# Parquet engine and Arrow-backed strings used by pandas.
+pyarrow==23.0.1
+# IANA time-zone data for zoneinfo; pandas and Faker need it on Windows.
+tzdata==2026.2
+# Date parsing used by pandas and matplotlib.
+python-dateutil==2.9.0.post0
+# Required by python-dateutil.
+six==1.17.0
+
+# -----------------------------------------------------------------------------
+# Transitive dependencies, pinned to re-create the verified environment
+# -----------------------------------------------------------------------------
+# Required by statsmodels.
+patsy==1.0.2
+# Required by statsmodels and matplotlib.
+packaging==26.0
+# Required by matplotlib.
+contourpy==1.3.3
+cycler==0.12.1
+fonttools==4.63.0
+kiwisolver==1.4.9
+pillow==13.0.0
+pyparsing==3.2.5
+
+# -----------------------------------------------------------------------------
+# Usage example only (usage_example.md); the notebook imports neither
+# -----------------------------------------------------------------------------
+# Reads config.yaml into the configuration dictionary with yaml.safe_load.
+PyYAML==6.0.3
+# Generates text fields of the synthetic input data.
+Faker==40.83.0
+
+# -----------------------------------------------------------------------------
+# Notebook environment
+# -----------------------------------------------------------------------------
+# Jupyter Notebook server and interface.
+notebook==7.5.7
+# The IPython kernel that executes the notebook's cells.
+ipykernel==6.31.0
+
+# -----------------------------------------------------------------------------
+# Optional development tool (uncomment to check PEP 8 at 79 columns)
+# -----------------------------------------------------------------------------
+# pycodestyle==2.14.0
