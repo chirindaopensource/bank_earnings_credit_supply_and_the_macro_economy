@@ -829,7 +829,7 @@ df_f1: (34056, 9) | df_f3 before the deflator: (34056, 5)
 
 #### **Step 1.6: `df_f4`, the corporate spread**
 
-The spread moves with the market, reverts slowly to its mean and rises in the two stress episodes. The hidden news enters with opposite signs: one log point of weighted credit-supply news lowers the spread by 8 basis points, and one log point of weighted other news raises it by 6.5. These are the two sign restrictions of Section 3, $\operatorname{cov}(v_{t}^{CS},\Delta OAS_{t})\lt 0$ and $\operatorname{cov}(v_{t}^{C},\Delta OAS_{t})\gt 0$.
+The spread moves with the market, reverts slowly to its mean and rises in the two stress episodes. The hidden news enters with opposite signs: one log point of weighted credit-supply news lowers the spread by 8 basis points, and one log point of weighted other news raises it by 6.5. These are the two sign restrictions of Section 3, $\mathrm{cov}(v_{t}^{CS},\Delta OAS_{t})\lt 0$ and $\mathrm{cov}(v_{t}^{C},\Delta OAS_{t})\gt 0$.
 
 Three announcement dates have no quote. Removing them takes the sample from 543 to 540 events.
 
@@ -1405,7 +1405,7 @@ The three events without a spread quote leave the common sample. The one earning
 
 Task 10 weights each return by the bank's share of market value in the previous quarter, which gives the raw shock $v_{t}$. The first quarter has no earlier weights, so its six events drop out and 534 remain. Task 11 then splits the raw shock into two uncorrelated parts:
 
-$$v_{t}=v_{t}^{CS}+v_{t}^{C},\quad \operatorname{cov}(v_{t}^{CS},\Delta OAS_{t})\lt 0,\quad \operatorname{cov}(v_{t}^{C},\Delta OAS_{t})\gt 0$$
+$$v_{t}=v_{t}^{CS}+v_{t}^{C},\quad \mathrm{cov}(v_{t}^{CS},\Delta OAS_{t})\lt 0,\quad \mathrm{cov}(v_{t}^{C},\Delta OAS_{t})\gt 0$$
 
 A whole range of rotation angles satisfies these restrictions. The benchmark takes the middle of that range, following Jarociński (2022).
 
