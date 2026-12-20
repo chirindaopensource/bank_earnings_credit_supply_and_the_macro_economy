@@ -1,0 +1,1721 @@
+{
+  "_header": {
+    "title": "Bank Earnings, Credit Supply & the Macroeconomy: Evidence from Canada -- Study Configuration (study_config.json)",
+    "description": "The complete study configuration, STUDY_CONFIG, consumed by the top-level orchestrator master_orchestrator_task_19 and by the task orchestrators of the Python reproduction of Camara and Latif (2026). It is a value-for-value transcription of the revised and complete input specification (study_revised_inputs_20261218_142207.md), the notebook's single source of truth, and is equivalent to config.yaml: both load to the same mapping.",
+    "configuration_sections": [
+      "0 study metadata, fidelity flags",
+      "1 timezones and calendar",
+      "2 raw input schemas F1-F7",
+      "3 universe: the six banks",
+      "4 sample window",
+      "5 data provenance, vintages",
+      "6 display-only rules",
+      "7 equations (1)-(5)",
+      "8 algorithm parameters",
+      "9 theoretical model (symbolic)",
+      "10 preprocessing",
+      "11 network architecture (none)",
+      "12 network training (none)",
+      "13 LLM configuration (none)",
+      "14 plot construction",
+      "15 gap register G1-G9",
+      "16 ingestion assertions 1-24",
+      "17 methodological notes",
+      "18 verification targets (152)",
+      "19 replicator scaffolding"
+    ],
+    "provenance_tags": {
+      "[STATED]": "given in the paper",
+      "[REVISED]": "added or corrected in the revised specification",
+      "[UNSPECIFIED IN MANUSCRIPT]": "a default adopted because the paper is silent",
+      "GAP-G1 to GAP-G9": "entries of the gap register in section 15",
+      "where_recorded": "JSON has no comments; the per-key provenance tags are carried as comments in config.yaml"
+    },
+    "conventions": [
+      "Python tuples are stored as JSON arrays.",
+      "Python None is stored as null (not stated, or absent by design).",
+      "Non-ASCII characters (dashes, section signs) are stored as UTF-8, not escaped."
+    ],
+    "load": "import json; STUDY_CONFIG = json.load(open('study_config.json', encoding='utf-8'))['STUDY_CONFIG']",
+    "paper_reference": "Camara, S., & Latif, S. (2026). Bank Earnings, Credit Supply & the Macroeconomy: Evidence from Canada. arXiv preprint arXiv:2606.30381. https://arxiv.org/abs/2606.30381",
+    "author": "CS Chirinda",
+    "license": "MIT",
+    "version": "1.0.0"
+  },
+  "STUDY_CONFIG": {
+    "STUDY_METADATA": {
+      "title": "Bank Earnings, Credit Supply & the Macroeconomy: Evidence from Canada",
+      "authors": [
+        "Santiago Camara (McGill University & Red-NIE)",
+        "Sanaa Latif (McGill University)"
+      ],
+      "draft_date": "June 30, 2026",
+      "arxiv_identifier": "arXiv:2606.30381v1 [econ.GN] 29 Jun 2026",
+      "jel_codes": [
+        "E32",
+        "E44",
+        "E51",
+        "G14",
+        "G21",
+        "C32"
+      ],
+      "software_named_by_authors": [
+        "Stata",
+        "MATLAB",
+        "LaTeX"
+      ],
+      "software_versions_stated": null,
+      "replication_package_present": false,
+      "data_availability_statement": false,
+      "declaration_of_ai_use_present": true,
+      "declaration_of_ai_use_verbatim": "The authors used OpenAI's ChatGPT as an auxiliary tool during manuscript preparation. Its use was limited to language editing, improving exposition and organization, and assisting with the preparation and revision of LaTeX, Stata, and MATLAB code. The authors did not use AI to generate original data, conduct independent empirical analysis, create research results, or determine the paper's conclusions."
+    },
+    "GLOBAL_TIMEZONE_CONVENTIONS": {
+      "session_date_timezone": "America/Toronto (ET)",
+      "ann_time_timezone": "America/Toronto (ET)",
+      "oas_date_timezone": "America/Toronto (ET)",
+      "us_event_date_timezone": "America/New_York (ET)",
+      "calendar_timezone": "America/Toronto (ET)",
+      "monthly_series_timezone": "UTC month-start convention",
+      "timestamp_granularity": "minute",
+      "session_open_regular": "09:30",
+      "session_close_regular": "16:00",
+      "session_close_early": "13:00",
+      "ingestion_timezone_assertions": [
+        "ann_time_tz == calendar_tz",
+        "oas_date_tz == calendar_tz",
+        "us_event_date_tz == ann_time_tz"
+      ]
+    },
+    "RAW_INPUT_SCHEMAS": {
+      "F1_EQUITY_PRICES": {
+        "columns": {
+          "bank_id": "str",
+          "ticker_ca": "str",
+          "date": "datetime64[ns]",
+          "PX_OPEN": "float64",
+          "PX_CLOSE": "float64",
+          "PX_PREV_CLOSE": "float64",
+          "is_session": "int8",
+          "session_flag": "int8",
+          "PX_VOLUME": "float64"
+        },
+        "estimation_sample_cardinality": 34056,
+        "per_bank_session_count": 5676
+      },
+      "F2_EARNINGS_EVENTS": {
+        "columns": {
+          "event_id": "str",
+          "ticker_ca": "str",
+          "event_type": "str",
+          "ann_date": "datetime64[ns]",
+          "ann_time": "time",
+          "time_missing": "int8",
+          "bbg_before_open_flag": "int8",
+          "bbg_after_close_flag": "int8",
+          "eps_actual": "float64",
+          "eps_consensus": "float64",
+          "earnings_surprise": "float64",
+          "fiscal_period": "str"
+        },
+        "estimation_sample_cardinality": 543,
+        "per_bank_announcement_counts": {
+          "RBC": 94,
+          "BNS": 80,
+          "TD": 94,
+          "BMO": 90,
+          "NA": 91,
+          "CM": 94
+        }
+      },
+      "F3_MARKET_CAP": {
+        "columns": {
+          "bank_id": "str",
+          "ticker_ca": "str",
+          "date": "datetime64[ns]",
+          "CUR_MKT_CAP_CADmm": "float64",
+          "aggregate_mc_nominal": "float64",
+          "cpi_deflator": "float64"
+        },
+        "estimation_sample_cardinality": 34056,
+        "date_set_must_be_subset_of": "F1.date"
+      },
+      "F4_CORP_OAS": {
+        "columns": {
+          "date": "datetime64[ns]",
+          "CA_CORP_OAS_BP": "float64",
+          "oas_index_candidate_id": "str",
+          "oas_available": "int8"
+        },
+        "date_coverage_must_cover": "F1.date session set (or document missingness)",
+        "index_identity": "__UNRESOLVED__ (GAP-G4; candidates in GAP_register)"
+      },
+      "F5_LCDMA_MACRO": {
+        "named_columns": {
+          "date": "datetime64[ns]",
+          "GDP_NEW": "float64",
+          "USCAD_NEW": "float64",
+          "CPI_ALL_CAN": "float64",
+          "TSX_CLO": "float64",
+          "BANK_RATE_L": "float64"
+        },
+        "extended_columns_placeholder": {
+          "BUSINESS_LOANS_NEW": "float64",
+          "PERSONAL_LOANS_NEW": "float64",
+          "RES_MORTGAGES_NEW": "float64",
+          "TOTAL_LOANS_NEW": "float64",
+          "GOVT_SPREAD_1_3Y": "float64",
+          "GOVT_SPREAD_3_5Y": "float64",
+          "GOVT_SPREAD_5_10Y": "float64",
+          "MORTGAGE_SPREAD_1Y": "float64",
+          "MORTGAGE_SPREAD_5Y": "float64",
+          "SECTOR_DURABLE_NEW": "float64",
+          "SECTOR_NONDURABLE_NEW": "float64",
+          "SECTOR_SERVICES_NEW": "float64",
+          "IND_PROD_NEW": "float64",
+          "OIL_MINING_PETROLEUM_GAS_NEW": "float64",
+          "CONSTRUCTION_NEW": "float64",
+          "RETAIL_TRADE_NEW": "float64",
+          "WHOLESALE_TRADE_NEW": "float64",
+          "FIN_INSURANCE_NEW": "float64",
+          "EMPLOYMENT_NEW": "float64",
+          "UNEMP_RATE_NEW": "float64",
+          "HOURS_WORKED_NEW": "float64"
+        },
+        "extended_column_codes_status": "PLACEHOLDER — close GAP-G9 against LCDMA codebook",
+        "vintage": "March 2026",
+        "balanced_panel_required": false
+      },
+      "F6_US_BANK_SHOCKS": {
+        "columns": {
+          "us_event_date": "datetime64[ns]",
+          "s_US_raw": "float64",
+          "s_US_purged": "float64",
+          "s_US_raw_vintage": "str",
+          "s_US_purged_vintage": "str"
+        },
+        "min_cardinality_pre_oct_2020": 828,
+        "max_date_must_be_at_least": "2020-09-30"
+      },
+      "F7_TRADING_CALENDAR": {
+        "columns": {
+          "date": "datetime64[ns]",
+          "session_type": "str",
+          "open_time": "time",
+          "close_time": "time",
+          "is_session": "int8"
+        },
+        "session_count_over_sample": 5676,
+        "date_coverage": "2002-10-01 .. 2026-03-31"
+      }
+    },
+    "UNIVERSE": {
+      "n_banks": 6,
+      "banks_short_codes": [
+        "RBC",
+        "TD",
+        "BMO",
+        "BNS",
+        "CM",
+        "NA"
+      ],
+      "banks_full_names": [
+        "Royal Bank of Canada",
+        "Toronto-Dominion Bank",
+        "Bank of Montreal",
+        "Bank of Nova Scotia",
+        "Canadian Imperial Bank of Commerce",
+        "National Bank of Canada"
+      ],
+      "banks_map": {
+        "RBC": {
+          "full_name": "Royal Bank of Canada",
+          "ticker_ca": "RY CN"
+        },
+        "TD": {
+          "full_name": "Toronto-Dominion Bank",
+          "ticker_ca": "TD CN"
+        },
+        "BMO": {
+          "full_name": "Bank of Montreal",
+          "ticker_ca": "BMO CN"
+        },
+        "BNS": {
+          "full_name": "Bank of Nova Scotia",
+          "ticker_ca": "BNS CN"
+        },
+        "CM": {
+          "full_name": "Canadian Imperial Bank of Commerce",
+          "ticker_ca": "CM CN"
+        },
+        "NA": {
+          "full_name": "National Bank of Canada",
+          "ticker_ca": "NA CN"
+        }
+      },
+      "listing_convention": "Canadian-listed lines only",
+      "n_benchmark_outcomes": 7,
+      "n_extended_spreads": 5,
+      "n_extended_credit_qty": 4,
+      "n_extended_broad_sector": 3,
+      "n_extended_disagg_sector": 6,
+      "n_extended_labor": 3,
+      "n_total_outcomes": 28
+    },
+    "SAMPLE_WINDOW": {
+      "sample_start": "2002-Q4",
+      "sample_end": "2026-Q1",
+      "n_quarters": 94,
+      "n_possible_announcement_slots": 564,
+      "n_bank_sessions_per_bank": 5676,
+      "n_bank_days_total": 34056,
+      "n_announcement_events_pooled": 543,
+      "n_non_announcement_days_pooled": 33513,
+      "n_common_sample_equity_oas": 540,
+      "n_display_trimmed_sample": 539,
+      "n_external_predictability_sample": 276,
+      "monthly_series_grid_approx": 282,
+      "monthly_series_start_expected": "2002-10",
+      "monthly_series_end_expected": "2026-03"
+    },
+    "DATA_PROVENANCE": {
+      "lcdma_vintage": "March 2026",
+      "lcdma_source_citation": "Fortin-Gagnon, Leroux, Stevanovic, Surprenant (2022), CanJE 55(4):1799-1833",
+      "lcdma_codes_named": [
+        "GDP_NEW",
+        "USCAD_NEW",
+        "CPI_ALL_CAN",
+        "TSX_CLO",
+        "BANK_RATE_L"
+      ],
+      "lcdma_codes_extended_placeholder": "21 codes (see F5 schema); close GAP-G9",
+      "bloomberg_oas_index_identity": "__UNRESOLVED__ (GAP-G4)",
+      "bloomberg_oas_candidate_indices": [
+        "CA-CORP-IG-AGGREGATE",
+        "CA-CORP-IG-MID_MATURITY",
+        "CA-CORP-IG-7_10Y_FIN_IND"
+      ],
+      "ottonello_song_vintage": "ueaf119",
+      "no_repository": true,
+      "no_data_availability_statement": true,
+      "no_urls": true
+    },
+    "DISPLAY_RULES": {
+      "earnings_surprise_trim_threshold": 100.0,
+      "earnings_surprise_trim_scope": "FIGURES ONLY",
+      "trim_does_not_affect_shock": true,
+      "trim_does_not_affect_regressions": true,
+      "trim_reduces_N_from_540_to_539": true,
+      "excluded_events_display": 1,
+      "excluded_events_per_bank_fig12": {
+        "RBC": 0,
+        "BNS": 0,
+        "TD": 0,
+        "BMO": 0,
+        "NA": 0,
+        "CM": 1
+      }
+    },
+    "EQUATIONS": {
+      "EQ1": {
+        "equation": "Y^{(h)}_{t+h} = alpha_h + beta_h v^{CS}_t + Gamma_h' X_{t-1} + u^{(h)}_{t+h}",
+        "horizon_min": 0,
+        "horizon_max": 36,
+        "n_horizon_regressions": 37,
+        "recurrence_across_horizons": false,
+        "shock_lags_in_regression": 0,
+        "control_lags_benchmark": 6,
+        "control_vector_default": [
+          "GDP_NEW",
+          "USCAD_NEW",
+          "CPI_ALL_CAN",
+          "TSX_CLO",
+          "BANK_RATE_L",
+          "CA_CORP_OAS_BP",
+          "aggregate_mc_nominal"
+        ],
+        "control_lag_dating": "t-1 and earlier",
+        "covid_dummy_included": true,
+        "covid_dummy_window_start": "2020-03",
+        "covid_dummy_window_end": "2021-06",
+        "covid_dummy_inclusive": true,
+        "hac_kernel": "Newey-West (Bartlett)",
+        "hac_lags": 36,
+        "hac_bandwidth_uniform": true,
+        "confidence_levels": [
+          0.68,
+          0.9
+        ],
+        "shock_normalization": "divide by sample SD",
+        "shock_normalization_scope": "global (2002:Q4-2026:Q1)",
+        "outcomes_count": 28,
+        "lhs_convention": "Equation (2) for logs; Equation (3) for levels",
+        "own_outcome_lags_added": [
+          "ALL extended outcomes in Figures 7, 8, 26, 27, 28"
+        ],
+        "own_outcome_lag_count": 6
+      },
+      "EQ2": {
+        "equation": "Y^{(h)}_{t+h} = y_{t+h} - y_{t-1}",
+        "applied_to_outcome_classes": [
+          "dividend-adjusted equity index (TSX_CLO)",
+          "nominal exchange rate (USCAD_NEW)",
+          "GDP (GDP_NEW)",
+          "CPI (CPI_ALL_CAN)",
+          "aggregate bank market cap (real, deflated)",
+          "business loans (BUSINESS_LOANS_NEW)",
+          "personal loans (PERSONAL_LOANS_NEW)",
+          "residential mortgages (RES_MORTGAGES_NEW)",
+          "total loans (TOTAL_LOANS_NEW)",
+          "durable goods (SECTOR_DURABLE_NEW)",
+          "non-durable goods (SECTOR_NONDURABLE_NEW)",
+          "services (SECTOR_SERVICES_NEW)",
+          "industrial production (IND_PROD_NEW)",
+          "oil/mining/petroleum & gas (OIL_MINING_PETROLEUM_GAS_NEW)",
+          "construction (CONSTRUCTION_NEW)",
+          "retail trade (RETAIL_TRADE_NEW)",
+          "wholesale trade (WHOLESALE_TRADE_NEW)",
+          "finance and insurance (FIN_INSURANCE_NEW)",
+          "employment (EMPLOYMENT_NEW)",
+          "hours worked (HOURS_WORKED_NEW)"
+        ],
+        "base_period": "t-1",
+        "log_transform_base": "natural",
+        "log_transform_factor": 100.0,
+        "units_of_response": "percentage points",
+        "exception_unemployment": {
+          "convention": "LEVEL-DIFFERENCE (not log)",
+          "formula": "UNEMP_t - UNEMP_{t-1}",
+          "units": "percentage points",
+          "source": "§5.6"
+        }
+      },
+      "EQ3": {
+        "equation": "Y^{(h)}_{t+h} = y_{t+h}",
+        "applied_to_outcome_classes": [
+          "Canadian corporate OAS (CA_CORP_OAS_BP)",
+          "Bank of Canada policy rate (BANK_RATE_L)",
+          "govt spread 1-3y (GOVT_SPREAD_1_3Y)",
+          "govt spread 3-5y (GOVT_SPREAD_3_5Y)",
+          "govt spread 5-10y (GOVT_SPREAD_5_10Y)",
+          "mortgage spread 1y (MORTGAGE_SPREAD_1Y)",
+          "mortgage spread 5y (MORTGAGE_SPREAD_5Y)"
+        ],
+        "base_period": "N/A (forward level)",
+        "units_of_response": "original units (bp for OAS; pp for Bank Rate and spread outcomes)",
+        "own_outcome_lags_added": [
+          "Figure 7 spread outcomes only"
+        ],
+        "own_outcome_lag_count": 6
+      },
+      "EQ4": {
+        "equation": "Y^{(h)}_{t+h} = alpha_h + theta_h OAS_hat_t + Gamma_h' X_{t-1} + u^{(h)}_{t+h}",
+        "endogenous_regressor": "OAS_t (contemporaneous Canadian corporate OAS)",
+        "coefficient_of_interest": "theta_h",
+        "horizon_range": [
+          0,
+          36
+        ],
+        "n_horizon_regressions": 37,
+        "controls_same_as_eq1": true,
+        "hac_kernel": "Newey-West (Bartlett)",
+        "hac_lags": 36,
+        "display_normalization": "response to a bank-induced INCREASE in OAS",
+        "first_stage_F_target_range": [
+          10.18,
+          13.15
+        ],
+        "first_stage_F_target_median": 12.2,
+        "same_shock_reuse_warning": "IV is a reparameterization, not independent evidence",
+        "weak_IV_robust_intervals": "Anderson-Rubin — NOT in paper; add as diagnostic"
+      },
+      "EQ5": {
+        "equation": "OAS_t = pi v^{CS}_t + Lambda' X_{t-1} + eta_t",
+        "instrument": "v^{CS}_t (normalized median-rotation purged shock)",
+        "endogenous_variable": "OAS_t (basis points, level)",
+        "controls_same_as_eq1": true,
+        "standard_errors": "Newey-West, 36 lags"
+      }
+    },
+    "ALGORITHMS": {
+      "ROTATION": {
+        "z_t_components": [
+          "v_t",
+          "dOAS_t"
+        ],
+        "n_dimensions": 2,
+        "orthogonalization_rule": "orthogonalize innovations of z_t",
+        "orthogonalization_method_default": "Cholesky of sample covariance of RAW z_t",
+        "scale_convention_default": "RAW (unstandardized) z_t",
+        "sign_restriction_1": "cov(v_t^{CS}, dOAS_t) < 0",
+        "sign_restriction_2": "cov(v_t^{C}, dOAS_t) > 0",
+        "decomposition_identity": "v_t = v_t^{CS} + v_t^{C}",
+        "orthogonality_condition": "cov(v_t^{CS}, v_t^{C}) = 0",
+        "variance_additivity_note": "MECHANICAL — no identifying content",
+        "selection_rule": "median admissible rotation angle (Jarocinski 2022)",
+        "w_benchmark": 0.5,
+        "rotation_grid_min_deg": 0.0,
+        "rotation_grid_max_deg": 90.0,
+        "rotation_grid_step_deg": 0.01,
+        "w_ladder_reference_points": [
+          0.01,
+          0.25,
+          0.5,
+          0.75,
+          0.99
+        ],
+        "expected_admissible_interval_deg": [
+          0.0,
+          86.8
+        ],
+        "expected_median_angle_deg": 43.41,
+        "rotation_matrix_C_reconstruction": "C = [CS_eff_on_OAS, C_eff_on_OAS; correlations]"
+      },
+      "POOR_MANS": {
+        "classifier_supply": "sign(dP_ER) != sign(dOAS)",
+        "classifier_residual": "sign(dP_ER) == sign(dOAS)",
+        "monthly_retention_rule": "SUPPLY-CLASSIFIED EVENTS ONLY",
+        "correlation_with_benchmark_target": 0.7
+      },
+      "WEIGHTING": {
+        "weight_formula": "omega_{i,q} = MC_{i,q} / sum_j MC_{j,q}",
+        "weight_lag_quarters": 1,
+        "quarterly_mc_convention": "last daily observation within quarter",
+        "top_two_share_expected_range": [
+          0.45,
+          0.62
+        ]
+      },
+      "MONTHLY_AGGREGATION": {
+        "monthly_sum_rule": "v^{CS}_m = SUM_{t in m} v^{CS}_t",
+        "normalization_rule": "divide monthly series by sample SD",
+        "normalization_scope": "global (full sample)",
+        "shock_lags_in_regression": 0,
+        "count_dependence_diagnostic": "report n_events_per_month and count-shock correlation"
+      },
+      "TIMING_CLASSIFICATION": {
+        "class_set": [
+          "PRE_OPEN",
+          "INTRADAY",
+          "POST_CLOSE"
+        ],
+        "timestamp_missing_class": "PRE_OPEN",
+        "precedence_rule": [
+          "1. use bbg_before_open_flag / bbg_after_close_flag if present",
+          "2. else compare ann_time to open_time/close_time from F7 row",
+          "3. if ann_time is missing -> PRE_OPEN"
+        ],
+        "open_time_boundary": "09:30 ET (regular)",
+        "close_time_boundary_regular": "16:00 ET",
+        "close_time_boundary_early": "13:00 ET",
+        "use_F7_row_per_announcement_date": true,
+        "drop_events_without_time": false,
+        "event_type_filter": "ER",
+        "event_type_source": "F2.event_type column"
+      },
+      "RETURN_CONSTRUCTION": {
+        "log_base": "natural",
+        "scale_factor": 100.0,
+        "branch_pre_open": "100 * (log PX_OPEN_t - log PX_PREV_CLOSE_t)",
+        "branch_intraday": "100 * (log PX_CLOSE_t - log PX_OPEN_t)",
+        "branch_post_close": "100 * (log PX_OPEN_{t+1} - log PX_CLOSE_t)",
+        "descriptive_return_formula": "100 * (log PX_CLOSE_t - log PX_PREV_CLOSE_t)",
+        "descriptive_return_role": "Tables 1-2, Figures 3, 12 (DESCRIPTIVE ONLY)"
+      },
+      "OAS_ALIGNMENT": {
+        "oas_units": "basis points",
+        "align_pre_intraday": "OAS_t - OAS_{t-1}",
+        "align_post_close": "OAS_{t+1} - OAS_t",
+        "common_sample_filter": "both dP_ER and dOAS non-missing",
+        "expected_drop": "543 -> 540 events"
+      },
+      "AUTOCORR_BATTERY": {
+        "lag_ordering": "WITHIN BANK (chronological)",
+        "ar1_tests": "AR(1) per bank",
+        "joint_test_range": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "ljung_box_q": 4,
+        "pooled_fe_structure": "bank fixed effects, bank-clustered SE",
+        "pooled_sequence_variant": "descriptive only — mis-specified for bank dynamics",
+        "acf_lags_figured": [
+          1,
+          8
+        ]
+      },
+      "DESCRIPTIVE_BATTERY": {
+        "transforms": [
+          "raw",
+          "absolute",
+          "squared"
+        ],
+        "tests": [
+          "two-sample t",
+          "variance test",
+          "Wilcoxon rank-sum"
+        ],
+        "pooled_and_bank_level": [
+          true,
+          true
+        ],
+        "window_equality_requirement": "same close-to-close window for both groups"
+      },
+      "EARNINGS_VALIDATION": {
+        "regression": "dP_ER_{i,t} = c + b * ES_{i,t} + eps_{i,t}",
+        "es_construction": "eps_actual - eps_consensus",
+        "es_unit_default": "CAD per share",
+        "display_trim_threshold": 100.0,
+        "display_trim_scope": "FIGURES ONLY"
+      },
+      "SECTORAL_LABOR": {
+        "extra_own_lags": 6,
+        "broad_sector_classes": [
+          "durable goods",
+          "non-durable goods",
+          "services"
+        ],
+        "disaggregated_sector_classes": [
+          "industrial production",
+          "oil, mining, petroleum and gas",
+          "construction",
+          "retail trade",
+          "wholesale trade",
+          "finance and insurance"
+        ],
+        "labor_outcomes": [
+          "employment",
+          "unemployment rate",
+          "total hours worked"
+        ],
+        "unemployment_units": "percentage points (level-change relative to t-1)",
+        "outcome_transform": "100 * log cumulative for indices/quantities",
+        "control_vector": "benchmark X_{t-1} + six own-lags of outcome"
+      },
+      "ROBUSTNESS_VARIANTS": {
+        "rotation_central_set": [
+          0.25,
+          0.5,
+          0.75
+        ],
+        "rotation_boundary_set": [
+          0.01,
+          0.5,
+          0.99
+        ],
+        "control_lags_variant": 2,
+        "trend_variant": "linear deterministic trend",
+        "sample_variants": [
+          "pre-2020",
+          "post-2010"
+        ],
+        "exclusion_sets": [
+          [
+            "RBC"
+          ],
+          [
+            "TD"
+          ],
+          [
+            "RBC",
+            "TD"
+          ]
+        ],
+        "exclusion_procedure": "RECONSTRUCT the shock — NOT trim the sample",
+        "post_2010_known_heterogeneity": "TSX attenuated; policy rate flips negative late"
+      },
+      "EXTERNAL_VALIDATION": {
+        "n_us_lags": 3,
+        "date_match_inequality": "STRICT (<)",
+        "sample_cut": "2020-10-01",
+        "specifications": [
+          "dependent=raw v_t; regressors=3 raw U.S.",
+          "dependent=median-rotation supply; regressors=3 raw U.S.",
+          "dependent=median-rotation supply; regressors=3 purged U.S."
+        ],
+        "robust_se": true,
+        "N_target": 276
+      }
+    },
+    "THEORETICAL_MODEL": {
+      "primitives": {
+        "beta": "beta in (0,1) — household discount factor",
+        "R_D": "R_D = 1/beta — Euler-pinned deposit rate",
+        "A": "A > 0 — z ~ U[0,A]",
+        "lambda_f": "lambda_f in (0,1) — pledgeable fraction",
+        "A_bar": "A_bar = lambda_f * A",
+        "credit_demand": "R(L) = A_bar * (1 - L)",
+        "kappa": "kappa > 0 — flotation cost curvature",
+        "flotation_cost": "Psi(e_i) = (kappa/2) e_i^2",
+        "lambda": "lambda > 1 — leverage multiplier",
+        "leverage_constraint": "ell_i <= lambda * (n_i + e_i)",
+        "N_finite": true,
+        "T_periods": 2,
+        "balance_sheet": "ell_i = d_i + n_i + e_i"
+      },
+      "equilibrium": {
+        "ell_star": "ell* = (B_0 + (kappa/lambda) n) / D",
+        "L_star": "L* = N * ell*",
+        "R_star": "R* = A_bar * (1 - L*)",
+        "S_star": "S* = R* - R_D",
+        "e_i_star": "e_i* = ell_i*/lambda - n_i",
+        "mu_i": "mu_i = (kappa e_i - R_D)/lambda",
+        "Pi_i": "Pi_i = [R(L)-R_D] ell_i + R_D(n_i+e_i) - (kappa/2) e_i^2",
+        "V_i": "V_i = beta * E[Pi_i*]"
+      },
+      "compact_constants": {
+        "B_0": "B_0 = A_bar - R_D(1 - 1/lambda)",
+        "D": "D = A_bar(N+1) + kappa/lambda^2",
+        "a": "a = A_bar + kappa/lambda^2 (D = a + N A_bar)",
+        "nbar_e": "nbar_e = B_0 / (lambda A_bar (N+1))"
+      },
+      "maintained_region_guards": {
+        "positive_lending": "B_0 + (kappa/lambda) n > 0",
+        "positive_equity": "n < nbar_e",
+        "positive_multiplier": "mu* > 0 <=> e* > R_D/kappa",
+        "positive_spread": "S* = A_bar(1-L*) - R_D > 0"
+      },
+      "comparative_statics": {
+        "d_ell_dn": "(kappa/lambda) / D > 0",
+        "d_L_dn": "N * d_ell/dn > 0",
+        "d_R_dn": "-A_bar * d_L/dn < 0",
+        "d_S_dn": "d_R/dn < 0",
+        "d_L_dni": "(kappa/lambda) / D > 0",
+        "d_S_dni": "-A_bar * (kappa/lambda) / D < 0",
+        "d_ell_i_dni": "(kappa/lambda) * (a + (N-1) A_bar) / (a D) > 0",
+        "d_ell_j_dni": "-(kappa/lambda) * A_bar / (a D) < 0",
+        "d_L_minus_i_dni": "-(N-1) (kappa/lambda) A_bar / (a D) < 0",
+        "d_Pi_i_dni": "kappa e_i* + A_bar ell_i* (N-1) (kappa/lambda) A_bar/(a D) > 0",
+        "d_V_i_dni": "beta E[d_Pi_i/dn_i] > 0"
+      },
+      "interaction_operator": {
+        "matrix_M": "M = a I_N + A_bar * 1 1'",
+        "matrix_M_inverse": "M^{-1} = (1/a) I_N - (A_bar/(a D)) 1 1'  (Sherman-Morrison)",
+        "graph_topology": "complete homogeneous graph on N nodes",
+        "note": "SYMBOLIC closed-form; NOT a neural/graph-ML architecture"
+      },
+      "sign_export": {
+        "bank_specific": "n_i up => V_i up, L* up, S* down",
+        "common": "n up => L* up, S* down",
+        "sign_restriction_from_model": "Delta V_i > 0 AND Delta S < 0"
+      }
+    },
+    "PREPROCESSING": {
+      "event_type_filter": "ER",
+      "missing_timestamp_imputation": "PRE_OPEN",
+      "never_drop_missing_timestamps": true,
+      "window_branching_rule": "three-way by ann_time vs F7 open/close",
+      "descriptive_return_window": "close-to-close (both groups)",
+      "common_sample_filter": "price AND OAS both present",
+      "display_trim_threshold": 100.0,
+      "display_trim_scope": "FIGURES ONLY",
+      "daily_to_monthly_rule": "last observation in month",
+      "quarterly_mc_convention": "last observation in quarter",
+      "log_transform_factor": 100.0,
+      "log_transform_base": "natural",
+      "level_retained_series": [
+        "CA_CORP_OAS_BP",
+        "BANK_RATE_L",
+        "GOVT_SPREAD_1_3Y",
+        "GOVT_SPREAD_3_5Y",
+        "GOVT_SPREAD_5_10Y",
+        "MORTGAGE_SPREAD_1Y",
+        "MORTGAGE_SPREAD_5Y"
+      ],
+      "weight_lag_quarters": 1,
+      "monthly_aggregation": "SUM within month",
+      "normalization": "global sample SD",
+      "calendar_requirement": "TSX session calendar for all prev/next day stitching",
+      "non_session_forward_fill": false,
+      "real_bank_mc_deflator_default": "CPI_ALL_CAN"
+    },
+    "NETWORK_ARCHITECTURE": {
+      "present_in_study": false,
+      "n_architectures": 0,
+      "neural_layers": null,
+      "hidden_units": null,
+      "activation_functions": null,
+      "graph_layers": null,
+      "attention_blocks": null,
+      "recurrent_cells": null,
+      "embeddings": null,
+      "factor_models_extracted": 0,
+      "only_matrix_propagator": "Cournot interaction operator M = a I_N + A_bar 1 1' (App. A.5)",
+      "only_matrix_propagator_type": "closed-form symbolic — NOT learned"
+    },
+    "NETWORK_TRAINING": {
+      "present_in_study": false,
+      "loss_function": null,
+      "optimizer": null,
+      "learning_rate": null,
+      "epochs": null,
+      "batch_size": null,
+      "regularization": null,
+      "train_test_split": null,
+      "cross_validation": null,
+      "random_seeds": null,
+      "estimation_substitutes": [
+        "OLS per horizon (Eq. 1)",
+        "Newey-West HAC with 36 lags",
+        "Two-sample t, variance, Wilcoxon",
+        "AR(1), joint F, Ljung-Box Q(4)",
+        "Local projection IV (Eqs. 4-5)"
+      ]
+    },
+    "LLM_CONFIGURATION": {
+      "present_in_study": false,
+      "llm_name": "OpenAI's ChatGPT",
+      "llm_settings": null,
+      "llm_prompt_templates": [],
+      "llm_use_scope": [
+        "language editing",
+        "improving exposition and organization",
+        "assisting LaTeX/Stata/MATLAB code"
+      ],
+      "llm_prohibited_scope": [
+        "original data",
+        "independent empirical analysis",
+        "research results",
+        "conclusions"
+      ],
+      "llm_contributed_to_results": false,
+      "replication_llm_requirement": 0
+    },
+    "PLOT_CONSTRUCTION": {
+      "IRF_GRID": {
+        "horizon_x_axis_labeled": "Months 0 to 35",
+        "horizon_estimated": [
+          0,
+          36
+        ],
+        "point_estimate_line": "solid black",
+        "band_68_color_benchmark": "dark blue",
+        "band_90_color_benchmark": "light blue",
+        "band_68_color_raw_shock": "gray",
+        "band_90_color_raw_shock": "gray",
+        "band_68_color_iv": "blue",
+        "band_90_color_iv": "blue",
+        "panel_layout_7": "2 columns x 4 rows, bottom-right empty",
+        "panel_layout_5": "Figure 7",
+        "panel_layout_2x2": "Figure 8",
+        "panel_layout_6_2x3": "Figures 12, 16, 27",
+        "panel_layout_3": "Figures 26, 28",
+        "acf_ci_bars": "95% confidence"
+      },
+      "PANEL_LABELS": {
+        "panel_1": "Canadian Corporate Spread (Bloomberg Canada OAS, Basis Points)",
+        "panel_2": "Banks Aggregate Net Worth (Real Bank Market Cap., log x 100)",
+        "panel_3": "Equity Index (TSX, log x 100)",
+        "panel_4": "Exchange Rate (CAD/USD, log x 100)",
+        "panel_5": "Bank Rate (Bank Rate APR)",
+        "panel_6": "GDP (GDP, log x 100)",
+        "panel_7": "Inflation (CPI, log x 100)",
+        "y_label_credit_qty": "Cumulative response, log x 100",
+        "y_label_gov_spread": "Gov. bond rate minus Bank Rate, Percentage points",
+        "y_label_mortgage": "Mortgage rate minus Bank Rate, Percentage points"
+      },
+      "AXIS_RANGES": {
+        "fig3_y": "-10 to 5",
+        "fig3_x": "-40 to 40",
+        "fig4_y": "-10 to 15",
+        "fig4_x": "-10 to 5",
+        "fig5_y": "-2.5 to 2.5",
+        "fig5_x": "years 2005..2025",
+        "fig13_y": "-0.4 to 0.4",
+        "fig14_15_y": "-0.5 to 0.5",
+        "fig2_y": "0 to 100",
+        "fig2_x": "2003q1..2025q1"
+      },
+      "SCATTER_FIGURE_STATS": {
+        "fit_line": "OLS fitted line",
+        "zero_reference_lines": "dashed at 0 on both axes",
+        "footer_stat_order": [
+          "N",
+          "excluded",
+          "slope",
+          "s.e.",
+          "t-stat",
+          "R-squared"
+        ],
+        "fig4_footer_extra": [
+          "p-value",
+          "corr."
+        ],
+        "fig12_footer_stats": "per-bank N; excluded; slope; s.e.; t-stat; R-squared",
+        "fig16_footer_stats": "per-bank N; slope; s.e.; t-stat; p-value; R-squared; corr."
+      },
+      "FIGURE_1_SCHEMATIC": {
+        "type": "fbox placeholder schematic",
+        "nodes": [
+          "Households: deposits, equity d_i, e_i",
+          "Banks: net worth n_i, choose loans ell_i",
+          "Firms: borrow, invest; repayment",
+          "Frictions: ell_i <= lambda(n_i + e_i), Psi(e_i) = (kappa/2) e_i^2",
+          "Credit market: R(L) = A_bar(1-L), S = R - R_D",
+          "Outcome: n_i up => V_i up, L* up, S* down"
+        ]
+      },
+      "TABLE_2_ORIENTATION": "sidewaystable (rotated landscape)"
+    },
+    "GAP_REGISTER": {
+      "GAP-G1": {
+        "parameter": "control_vector X_{t-1}",
+        "section": "§4.1",
+        "statement": "six monthly lags of Canadian macro-financial variables",
+        "default_adopted": "6 monthly lags of {GDP_NEW, USCAD_NEW, CPI_ALL_CAN, TSX_CLO, BANK_RATE_L, CA_CORP_OAS_BP, aggregate_mc_nominal}",
+        "sensitivity": "narrower set without bank MC; alternative with macro aggregates"
+      },
+      "GAP-G2": {
+        "parameter": "orthogonalization matrix of z_t",
+        "section": "§3",
+        "default_adopted": "Cholesky of sample covariance of raw z_t (variable order: v_t then dOAS)",
+        "sensitivity": "symmetric square root; standardized z_t"
+      },
+      "GAP-G3": {
+        "parameter": "rotation-implied effects matrix C",
+        "section": "App. B.3 Table 4 note",
+        "default_adopted": "reconstruct from Table 4 correlations and OAS-effect rows",
+        "verification": "check against Table 4 to 2 dp; report residuals"
+      },
+      "GAP-G4": {
+        "parameter": "Bloomberg Canadian corporate OAS index identity",
+        "section": "§3, §4.1",
+        "default_adopted": "select candidate index whose pooled slope reproduces -0.123 (s.e. 0.077, t -1.59) and corr -0.069",
+        "candidates": [
+          "IG-all-maturities",
+          "IG-5-10y",
+          "IG-7-10y-fin-ind-split"
+        ]
+      },
+      "GAP-G5": {
+        "parameter": "deflator for real bank market cap",
+        "section": "Figure 6 label vs §4.1 aggregate",
+        "default_adopted": "CPI_ALL_CAN",
+        "sensitivity": "nominal (undeflated); GDP deflator if available"
+      },
+      "GAP-G6": {
+        "parameter": "earnings surprise unit",
+        "section": "§3, Figure 3 note",
+        "default_adopted": "CAD per share (eps_actual - eps_consensus)",
+        "sensitivity": "standardized; percent-of-consensus"
+      },
+      "GAP-G7": {
+        "parameter": "quarterly market-capination aggregation convention",
+        "section": "§3",
+        "default_adopted": "last daily observation within quarter",
+        "sensitivity": "quarterly average"
+      },
+      "GAP-G8": {
+        "parameter": "TSX trading calendar",
+        "section": "implied throughout §3",
+        "default_adopted": "TSX official calendar with Canadian holidays and early closes; 5,676 sessions per bank",
+        "verification": "5,676 * 6 == 34,056 == 33,513 + 543"
+      },
+      "GAP-G9": {
+        "parameter": "extended LCDMA code strings (~21 series)",
+        "section": "§5.5-§5.6, Figures 7, 8, 26, 27, 28",
+        "default_adopted": "placeholder codes matched to concept names (see F5 schema)",
+        "closure_path": "locate in LCDMA codebook before estimation; each F5 placeholder must be resolved to its true code",
+        "note": "until closed, outcomes in Figures 7, 8, 26, 27, 28 cannot be produced"
+      }
+    },
+    "INGESTION_ASSERTIONS": {
+      "assert_1": "df_f1.bank_id.nunique() == 6",
+      "assert_2": "df_f1.ticker_ca.str.endswith(' CN').all()",
+      "assert_3": "(df_f1.session_flag == df_f1.is_session).all()",
+      "assert_4": "df_f1.date.isin(df_f7[df_f7.is_session == 1].date).all()",
+      "assert_5": "df_f1.groupby('bank_id').size().eq(5676).all()",
+      "assert_6": "df_f1.shape[0] == 34056",
+      "assert_7": "df_f1.session_flag.sum() == 543",
+      "assert_8": "df_f2.event_type.eq('ER').all()",
+      "assert_9": "df_f2.shape[0] == 543",
+      "assert_10": "df_f2.groupby('ticker_ca').size().sort_values().tolist() == [80, 90, 91, 94, 94, 94]",
+      "assert_11": "df_f2.ann_date.isin(df_f7[df_f7.is_session == 1].date).all()",
+      "assert_12": "(df_f2.earnings_surprise.sub(df_f2.eps_actual - df_f2.eps_consensus).abs() < 1e-6).all()",
+      "assert_13": "df_f3.date.isin(df_f1.date).all()",
+      "assert_14": "df_f3.shape[0] == df_f1.shape[0]",
+      "assert_15": "df_f4.date.min() >= pd.Timestamp('2002-10-01')",
+      "assert_16": "df_f4.oas_available.sum() == df_f4.shape[0]",
+      "assert_17": "df_f5.shape[0] >= 270",
+      "assert_18": "df_f5.UNEMP_RATE_NEW.notna().sum() > 0",
+      "assert_19": "df_f6.us_event_date.max() >= pd.Timestamp('2020-09-30')",
+      "assert_20": "(df_f6.us_event_date < pd.Timestamp('2020-10-01')).sum() >= 828",
+      "assert_21": "df_f7[df_f7.is_session == 1].shape[0] == 5676",
+      "assert_22": "df_f7[df_f7.is_session == 1].date.isin(df_f1.date.unique()).all()",
+      "assert_23": "df_f1.date.nunique() >= 5676",
+      "assert_24": "df_f3.date.nunique() >= 5676"
+    },
+    "METHODOLOGICAL_NOTES": {
+      "window_length_mismatch": "dP_ER partial-day vs dOAS full-day — attenuation of equity-OAS covariance",
+      "weak_identifying_covariance": "pooled slope -0.123, s.e. 0.077, t -1.59, p 0.112, corr -0.069",
+      "partial_identification": "two-variable two-sign-restriction system — admissible arc [0, 86.8] deg",
+      "variance_additivity_mechanical": "var(v) = var(v^CS) + var(v^C) carries no identifying content",
+      "rotation_angle_scale_dependence": "angle is not invariant to scaling of mixed-unit z_t",
+      "rotation_matrix_C_undisplayed": "Table 4 OAS-effect rows not directly reconstructible",
+      "no_internal_dynamics": "37 independent regressions; hump and reversal are properties of the system",
+      "iv_same_shock_reuse": "IV is a reparameterization, not independent evidence",
+      "iv_first_stage_F_marginal": "F in [10.18, 13.15] — Anderson-Rubin intervals should be added",
+      "hac_uniform_36": "over-conservative at h=0; report horizon-adaptive as sensitivity",
+      "model_is_decorative": "static model exports only the sign pattern; no dynamics",
+      "bank_exclusion_strong_design": "reconstructs the shock (not the sample) — strongest robustness",
+      "mixed_unit_regimes": "cumulative for logs; forward level for OAS, Bank Rate, and spreads",
+      "display_trim_cosmetic": "trim touches figures only",
+      "post_2010_heterogeneity": "TSX attenuated; policy rate flips negative — alternative explanation = weight composition",
+      "multiple_testing": "~28 figures of responses; no joint-horizon tests; no correction",
+      "no_repository": "no GitHub, no DAS, no URLs anywhere",
+      "effective_announcement_coverage": "543 of 564 possible = 96.3%",
+      "no_llm_or_network_apparatus": "zero network, zero training, zero prompt template",
+      "risk_premium_not_excluded": "sign co-movement is produced by risk-premium news as well",
+      "no_interbank_network": "concentration enters via Cournot market power and market-cap weights",
+      "no_balance_sheet_observed": "net worth n_i never observed"
+    },
+    "VERIFICATION_TARGETS": {
+      "card_n_non_announcement_days": {
+        "target": 33513,
+        "tolerance": 0
+      },
+      "card_n_announcement_days": {
+        "target": 543,
+        "tolerance": 0
+      },
+      "card_n_common_sample": {
+        "target": 540,
+        "tolerance": 0
+      },
+      "card_n_display_trimmed": {
+        "target": 539,
+        "tolerance": 0
+      },
+      "card_n_external_sample": {
+        "target": 276,
+        "tolerance": 0
+      },
+      "card_n_bank_sessions_per_bank": {
+        "target": 5676,
+        "tolerance": 0
+      },
+      "card_n_bank_days_total": {
+        "target": 34056,
+        "tolerance": 0
+      },
+      "card_n_quarters": {
+        "target": 94,
+        "tolerance": 0
+      },
+      "t1_mean_dCC_non_ann": {
+        "target": 0.031,
+        "tolerance": 0.001
+      },
+      "t1_mean_dCC_ann": {
+        "target": 0.012,
+        "tolerance": 0.001
+      },
+      "t1_median_dCC_non_ann": {
+        "target": 0.069,
+        "tolerance": 0.001
+      },
+      "t1_median_dCC_ann": {
+        "target": -0.099,
+        "tolerance": 0.001
+      },
+      "t1_mean_abs_dCC_non_ann": {
+        "target": 0.839,
+        "tolerance": 0.001
+      },
+      "t1_mean_abs_dCC_ann": {
+        "target": 2.079,
+        "tolerance": 0.001
+      },
+      "t1_median_abs_dCC_non_ann": {
+        "target": 0.563,
+        "tolerance": 0.001
+      },
+      "t1_median_abs_dCC_ann": {
+        "target": 1.784,
+        "tolerance": 0.001
+      },
+      "t1_mean_sq_dCC_non_ann": {
+        "target": 1.747,
+        "tolerance": 0.001
+      },
+      "t1_mean_sq_dCC_ann": {
+        "target": 7.009,
+        "tolerance": 0.001
+      },
+      "t1_median_sq_dCC_non_ann": {
+        "target": 0.317,
+        "tolerance": 0.001
+      },
+      "t1_median_sq_dCC_ann": {
+        "target": 3.184,
+        "tolerance": 0.001
+      },
+      "t1_t_test_raw_p": {
+        "target": 0.75,
+        "tolerance": 0.05
+      },
+      "t1_var_test_raw_p": {
+        "target": 0.0,
+        "tolerance": "p < 0.001"
+      },
+      "t1_median_test_raw_p": {
+        "target": 0.181,
+        "tolerance": 0.05
+      },
+      "t2_bank_ann_counts": {
+        "target": {
+          "RBC": 94,
+          "BNS": 80,
+          "TD": 94,
+          "BMO": 90,
+          "NA": 91,
+          "CM": 94
+        },
+        "tolerance": 0
+      },
+      "t2_bank_nonann_counts": {
+        "target": {
+          "RBC": 5582,
+          "BNS": 5596,
+          "TD": 5582,
+          "BMO": 5586,
+          "NA": 5585,
+          "CM": 5582
+        },
+        "tolerance": 0
+      },
+      "t2_bank_mean_dCC_nonann": {
+        "target": {
+          "RBC": 0.03,
+          "BNS": 0.03,
+          "TD": 0.04,
+          "BMO": 0.02,
+          "NA": 0.04,
+          "CM": 0.03
+        },
+        "tolerance": 0.01
+      },
+      "t2_bank_mean_dCC_ann": {
+        "target": {
+          "RBC": -0.08,
+          "BNS": -0.4,
+          "TD": -0.05,
+          "BMO": 0.13,
+          "NA": 0.26,
+          "CM": 0.17
+        },
+        "tolerance": 0.01
+      },
+      "t2_bank_mean_abs_dCC_nonann": {
+        "target": {
+          "RBC": 0.81,
+          "BNS": 0.83,
+          "TD": 0.84,
+          "BMO": 0.85,
+          "NA": 0.84,
+          "CM": 0.86
+        },
+        "tolerance": 0.01
+      },
+      "t2_bank_mean_abs_dCC_ann": {
+        "target": {
+          "RBC": 1.96,
+          "BNS": 1.77,
+          "TD": 1.79,
+          "BMO": 2.18,
+          "NA": 2.21,
+          "CM": 2.52
+        },
+        "tolerance": 0.01
+      },
+      "t2_bank_mean_sq_dCC_ann": {
+        "target": {
+          "RBC": 6.26,
+          "BNS": 5.47,
+          "TD": 5.29,
+          "BMO": 7.65,
+          "NA": 7.79,
+          "CM": 9.42
+        },
+        "tolerance": 0.01
+      },
+      "t2_bank_sd_cc_nonann_RBC": {
+        "target": 1.26,
+        "tolerance": 0.01
+      },
+      "t2_bank_sd_cc_ann_RBC": {
+        "target": 2.51,
+        "tolerance": 0.01
+      },
+      "t2_bank_sd_cc_nonann_CIBC": {
+        "target": 1.36,
+        "tolerance": 0.01
+      },
+      "t2_bank_sd_cc_ann_CIBC": {
+        "target": 3.08,
+        "tolerance": 0.01
+      },
+      "f3_slope": {
+        "target": 0.069,
+        "tolerance": 0.005
+      },
+      "f3_se": {
+        "target": 0.006,
+        "tolerance": 0.001
+      },
+      "f3_t": {
+        "target": 11.76,
+        "tolerance": 0.5
+      },
+      "f3_R2": {
+        "target": 0.205,
+        "tolerance": 0.005
+      },
+      "f3_N": {
+        "target": 539,
+        "tolerance": 0
+      },
+      "f3_excluded": {
+        "target": 1,
+        "tolerance": 0
+      },
+      "f12_slopes": {
+        "target": {
+          "RBC": 0.089,
+          "BNS": 0.06,
+          "TD": 0.046,
+          "BMO": 0.089,
+          "NA": 0.104,
+          "CM": 0.048
+        },
+        "tolerance": 0.005
+      },
+      "f12_ses": {
+        "target": {
+          "RBC": 0.013,
+          "BNS": 0.025,
+          "TD": 0.011,
+          "BMO": 0.013,
+          "NA": 0.017,
+          "CM": 0.013
+        },
+        "tolerance": 0.002
+      },
+      "f12_ts": {
+        "target": {
+          "RBC": 6.71,
+          "BNS": 2.41,
+          "TD": 4.17,
+          "BMO": 6.59,
+          "NA": 6.02,
+          "CM": 3.74
+        },
+        "tolerance": 0.2
+      },
+      "f12_R2s": {
+        "target": {
+          "RBC": 0.336,
+          "BNS": 0.068,
+          "TD": 0.165,
+          "BMO": 0.325,
+          "NA": 0.287,
+          "CM": 0.135
+        },
+        "tolerance": 0.005
+      },
+      "f12_Ns": {
+        "target": {
+          "RBC": 91,
+          "BNS": 82,
+          "TD": 90,
+          "BMO": 92,
+          "NA": 92,
+          "CM": 92
+        },
+        "tolerance": 0
+      },
+      "f12_excluded_CM": {
+        "target": 1,
+        "tolerance": 0
+      },
+      "f4_slope": {
+        "target": -0.123,
+        "tolerance": 0.005
+      },
+      "f4_se": {
+        "target": 0.077,
+        "tolerance": 0.002
+      },
+      "f4_t": {
+        "target": -1.59,
+        "tolerance": 0.1
+      },
+      "f4_p": {
+        "target": 0.112,
+        "tolerance": 0.01
+      },
+      "f4_R2": {
+        "target": 0.005,
+        "tolerance": 0.002
+      },
+      "f4_corr": {
+        "target": -0.069,
+        "tolerance": 0.005
+      },
+      "f4_N": {
+        "target": 540,
+        "tolerance": 0
+      },
+      "f16_slopes": {
+        "target": {
+          "RBC": -0.172,
+          "BNS": -0.168,
+          "TD": -0.057,
+          "BMO": -0.141,
+          "NA": -0.033,
+          "CM": -0.154
+        },
+        "tolerance": 0.01
+      },
+      "f16_Ns": {
+        "target": {
+          "RBC": 91,
+          "BNS": 82,
+          "TD": 90,
+          "BMO": 92,
+          "NA": 92,
+          "CM": 93
+        },
+        "tolerance": 0
+      },
+      "t3_BMO_AR1_t": {
+        "target": 1.986,
+        "tolerance": 0.05
+      },
+      "t3_BMO_AR1_p": {
+        "target": 0.05,
+        "tolerance": 0.005
+      },
+      "t3_BMO_joint_F": {
+        "target": 1.772,
+        "tolerance": 0.05
+      },
+      "t3_BMO_joint_p": {
+        "target": 0.142,
+        "tolerance": 0.01
+      },
+      "t3_BMO_Q4": {
+        "target": 7.955,
+        "tolerance": 0.1
+      },
+      "t3_BMO_Q4_p": {
+        "target": 0.093,
+        "tolerance": 0.01
+      },
+      "t3_CIBC_AR1_t": {
+        "target": -0.708,
+        "tolerance": 0.05
+      },
+      "t3_CIBC_AR1_p": {
+        "target": 0.481,
+        "tolerance": 0.01
+      },
+      "t3_CIBC_joint_F": {
+        "target": 1.054,
+        "tolerance": 0.05
+      },
+      "t3_CIBC_joint_p": {
+        "target": 0.385,
+        "tolerance": 0.01
+      },
+      "t3_CIBC_Q4": {
+        "target": 4.363,
+        "tolerance": 0.1
+      },
+      "t3_CIBC_Q4_p": {
+        "target": 0.359,
+        "tolerance": 0.01
+      },
+      "t3_NA_AR1_t": {
+        "target": -0.913,
+        "tolerance": 0.05
+      },
+      "t3_NA_AR1_p": {
+        "target": 0.364,
+        "tolerance": 0.01
+      },
+      "t3_NA_joint_F": {
+        "target": 1.299,
+        "tolerance": 0.05
+      },
+      "t3_NA_joint_p": {
+        "target": 0.277,
+        "tolerance": 0.01
+      },
+      "t3_NA_Q4": {
+        "target": 4.788,
+        "tolerance": 0.1
+      },
+      "t3_NA_Q4_p": {
+        "target": 0.31,
+        "tolerance": 0.01
+      },
+      "t3_RBC_AR1_t": {
+        "target": 0.987,
+        "tolerance": 0.05
+      },
+      "t3_RBC_AR1_p": {
+        "target": 0.326,
+        "tolerance": 0.01
+      },
+      "t3_RBC_joint_F": {
+        "target": 0.407,
+        "tolerance": 0.05
+      },
+      "t3_RBC_joint_p": {
+        "target": 0.803,
+        "tolerance": 0.01
+      },
+      "t3_RBC_Q4": {
+        "target": 2.182,
+        "tolerance": 0.1
+      },
+      "t3_RBC_Q4_p": {
+        "target": 0.702,
+        "tolerance": 0.01
+      },
+      "t3_BNS_AR1_t": {
+        "target": -0.682,
+        "tolerance": 0.05
+      },
+      "t3_BNS_AR1_p": {
+        "target": 0.497,
+        "tolerance": 0.01
+      },
+      "t3_BNS_joint_F": {
+        "target": 1.558,
+        "tolerance": 0.05
+      },
+      "t3_BNS_joint_p": {
+        "target": 0.195,
+        "tolerance": 0.01
+      },
+      "t3_BNS_Q4": {
+        "target": 7.861,
+        "tolerance": 0.1
+      },
+      "t3_BNS_Q4_p": {
+        "target": 0.097,
+        "tolerance": 0.01
+      },
+      "t3_TD_AR1_t": {
+        "target": 1.218,
+        "tolerance": 0.05
+      },
+      "t3_TD_AR1_p": {
+        "target": 0.226,
+        "tolerance": 0.01
+      },
+      "t3_TD_joint_F": {
+        "target": 1.924,
+        "tolerance": 0.05
+      },
+      "t3_TD_joint_p": {
+        "target": 0.114,
+        "tolerance": 0.01
+      },
+      "t3_TD_Q4": {
+        "target": 6.526,
+        "tolerance": 0.1
+      },
+      "t3_TD_Q4_p": {
+        "target": 0.163,
+        "tolerance": 0.01
+      },
+      "t3_pooled_FE_AR1_t": {
+        "target": 0.604,
+        "tolerance": 0.05
+      },
+      "t3_pooled_FE_AR1_p": {
+        "target": 0.572,
+        "tolerance": 0.01
+      },
+      "t3_pooled_FE_joint_F": {
+        "target": 4.026,
+        "tolerance": 0.1
+      },
+      "t3_pooled_FE_joint_p": {
+        "target": 0.079,
+        "tolerance": 0.01
+      },
+      "t3_pooled_seq_joint_F": {
+        "target": 2.964,
+        "tolerance": 0.1
+      },
+      "t3_pooled_seq_joint_p": {
+        "target": 0.019,
+        "tolerance": 0.005
+      },
+      "t4_admissible_interval_deg": {
+        "target": [
+          0.0,
+          86.8
+        ],
+        "tolerance": 0.2
+      },
+      "t4_median_angle_deg": {
+        "target": 43.41,
+        "tolerance": 0.1
+      },
+      "t4_median_w": {
+        "target": 0.5,
+        "tolerance": 0
+      },
+      "t4_angle_ladder_deg": {
+        "target": [
+          0.87,
+          21.71,
+          43.41,
+          65.12,
+          85.96
+        ],
+        "tolerance": 0.1
+      },
+      "t4_corr_with_raw_v": {
+        "target": 0.73,
+        "tolerance": 0.02
+      },
+      "t4_corr_with_dOAS": {
+        "target": -0.73,
+        "tolerance": 0.02
+      },
+      "t4_corr_with_poorman": {
+        "target": 0.7,
+        "tolerance": 0.02
+      },
+      "t4_OAS_effect_CS_w01": {
+        "target": -0.67,
+        "tolerance": 0.05
+      },
+      "t4_OAS_effect_CS_w25": {
+        "target": -4.32,
+        "tolerance": 0.1
+      },
+      "t4_OAS_effect_CS_w50": {
+        "target": -9.55,
+        "tolerance": 0.1
+      },
+      "t4_OAS_effect_CS_w75": {
+        "target": -21.09,
+        "tolerance": 0.2
+      },
+      "t4_OAS_effect_CS_w99": {
+        "target": -135.49,
+        "tolerance": 1.0
+      },
+      "t4_corr_w01_raw": {
+        "target": 1.0,
+        "tolerance": 0.02
+      },
+      "t4_corr_w01_dOAS": {
+        "target": -0.08,
+        "tolerance": 0.02
+      },
+      "t4_corr_w99_raw": {
+        "target": 0.08,
+        "tolerance": 0.02
+      },
+      "t4_corr_w99_dOAS": {
+        "target": -1.0,
+        "tolerance": 0.02
+      },
+      "t5_col1_joint_F": {
+        "target": 2.255,
+        "tolerance": 0.1
+      },
+      "t5_col1_joint_p": {
+        "target": 0.082,
+        "tolerance": 0.01
+      },
+      "t5_col2_joint_F": {
+        "target": 1.25,
+        "tolerance": 0.1
+      },
+      "t5_col2_joint_p": {
+        "target": 0.292,
+        "tolerance": 0.01
+      },
+      "t5_col3_joint_F": {
+        "target": 0.311,
+        "tolerance": 0.05
+      },
+      "t5_col3_joint_p": {
+        "target": 0.818,
+        "tolerance": 0.01
+      },
+      "t5_col1_adjR2": {
+        "target": 0.058,
+        "tolerance": 0.001
+      },
+      "t5_col2_adjR2": {
+        "target": 0.025,
+        "tolerance": 0.001
+      },
+      "t5_col3_adjR2": {
+        "target": -0.003,
+        "tolerance": 0.001
+      },
+      "t5_col1_last_raw_coef": {
+        "target": 0.357,
+        "tolerance": 0.005
+      },
+      "t5_col1_last_raw_se": {
+        "target": 0.14,
+        "tolerance": 0.005
+      },
+      "t5_N": {
+        "target": 276,
+        "tolerance": 0
+      },
+      "f6_OAS_impact_bp": {
+        "target": -3.0,
+        "tolerance": 1.0
+      },
+      "f6_OAS_trough_bp": {
+        "target": [
+          -8.0,
+          -5.0
+        ],
+        "tolerance": 1.0
+      },
+      "f6_bank_mc_peak_pct": {
+        "target": 2.0,
+        "tolerance": 0.3
+      },
+      "f6_TSX_peak_pct": {
+        "target": [
+          1.5,
+          2.0
+        ],
+        "tolerance": 0.3
+      },
+      "f6_USDCAD_trough_pct": {
+        "target": [
+          -0.8,
+          -0.5
+        ],
+        "tolerance": 0.1
+      },
+      "f6_BankRate_peak_pp": {
+        "target": 0.15,
+        "tolerance": 0.03
+      },
+      "f6_GDP_peak_pct": {
+        "target": 0.4,
+        "tolerance": 0.1
+      },
+      "f6_CPI_late_pct": {
+        "target": [
+          -0.2,
+          -0.1
+        ],
+        "tolerance": 0.05
+      },
+      "f7_gov_spread_5_10y_trough_pp": {
+        "target": -0.1,
+        "tolerance": 0.02
+      },
+      "f7_mort_5y_trough_pp": {
+        "target": -0.09,
+        "tolerance": 0.02
+      },
+      "f8_business_loans_peak": {
+        "target": 0.75,
+        "tolerance": 0.1
+      },
+      "f8_total_loans_peak": {
+        "target": 0.5,
+        "tolerance": 0.1
+      },
+      "f8_mortgages_peak": {
+        "target": 0.8,
+        "tolerance": 0.15
+      },
+      "f8_mortgages_reversal": {
+        "target": -0.5,
+        "tolerance": 0.15
+      },
+      "iv_F_min": {
+        "target": 10.18,
+        "tolerance": 0.1
+      },
+      "iv_F_max": {
+        "target": 13.15,
+        "tolerance": 0.1
+      },
+      "iv_F_median": {
+        "target": 12.2,
+        "tolerance": 0.1
+      },
+      "f26_durables_peak": {
+        "target": 0.7,
+        "tolerance": 0.15
+      },
+      "f26_nondur_peak": {
+        "target": 0.3,
+        "tolerance": 0.1
+      },
+      "f26_services_peak": {
+        "target": 0.2,
+        "tolerance": 0.1
+      },
+      "f27_oil_mining_peak": {
+        "target": 1.0,
+        "tolerance": 0.2
+      },
+      "f27_IP_peak": {
+        "target": 0.6,
+        "tolerance": 0.15
+      },
+      "f28_employment_peak": {
+        "target": 0.35,
+        "tolerance": 0.1
+      },
+      "f28_hours_peak": {
+        "target": 0.6,
+        "tolerance": 0.15
+      },
+      "f28_unemployment_trough_pp": {
+        "target": -0.25,
+        "tolerance": 0.1
+      },
+      "rbc_td_share_lower": {
+        "target": 0.45,
+        "tolerance": 0.02
+      },
+      "rbc_td_share_upper": {
+        "target": 0.62,
+        "tolerance": 0.02
+      }
+    },
+    "REPLICATOR_ASSISTANT_SCAFFOLDING": {
+      "is_study_input": false,
+      "provenance": "replicator-authored; ABSENT from Camara & Latif (2026)",
+      "llm_settings": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 2048,
+        "seed": 42,
+        "retrieval": "none"
+      },
+      "prompt_templates": {
+        "T1_schema_audit": "You are auditing a raw data schema against a published paper.\nFor each column, report dtype, unit, source tag in {STATED, INFERRED, GAP}, consuming equation/algorithm, and any ambiguity. Emit a Markdown table; omit no column.",
+        "T2_gap_identification": "List each parameter required for exact replication but not stated in the paper, with section, impact, and mitigation. Do not invent values.",
+        "T3_acceptance_test_extraction": "Extract every reported numerical result as a machine-readable list of (quantity, value, source, unit) tuples; preserve exact values and quote sources verbatim."
+      },
+      "outputs_do_not_enter_study": true
+    }
+  }
+}

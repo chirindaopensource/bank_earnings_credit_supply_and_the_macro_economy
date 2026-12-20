@@ -1,0 +1,405 @@
+## Key callables, Tasks 1 to 25
+
+This document explains the 25 final task orchestrators of the research pipeline in the `bank_earnings_credit_supply_and_the_macro_economy_draft.ipynb` notebook, one per task, in notebook order. Each task cell ends with one orchestrator. It validates its arguments, calls the step callables of its task in a fixed order, writes the artefacts of the task and records the result.
+
+Twenty-three orchestrators are named `run_task_N`. The other two are `assign_cumulation_task_16` and `master_orchestrator_task_19`. The latter is the top-level entry point of the study: it runs Tasks 1 to 18 in sequence. Step callables and private helpers are described inside their parent task.
+
+Python implementation author: **CS Chirinda**.
+
+**Sources.** Each entry is based on the orchestrator's signature and docstring, the step callables it calls, and the configuration dictionary `STUDY_CONFIG`. The methodological standard is the paper: Camara and Latif (2026), *Bank Earnings, Credit Supply & the Macroeconomy: Evidence from Canada*. Quotations come from that source. Its numbered equations are the local projection (1), the two outcome conventions (2) and (3), and the instrumental-variable pair (4) and (5).
+
+**How the 25 tasks fit together.** The paper measures the stock-price reaction of six Canadian banks to their own earnings releases, removes the part that does not behave like credit-supply news, and traces the effect of what remains on the economy.
+
+- Tasks 1–2: validate and cleanse the seven input feeds.
+- Tasks 3–6: classify announcement times, compute event-window returns, align corporate spreads and fix the samples.
+- Tasks 7–9: test that announcements carry news and that the news is not serially predictable.
+- Tasks 10–12: build the raw weighted surprise, purge it with sign restrictions, and build the simpler alternative.
+- Tasks 13–16: aggregate to months, test against U.S. bank news, and assemble the macro panel and outcome transformations.
+- Tasks 17–18: estimate the local projections and their instrumental-variable version.
+- Tasks 19–23: the master orchestrator, four families of robustness checks, and the extended outcomes.
+- Tasks 24–25: compare every result with the published figures, then render figures, tables and the package manifest.
+
+**Format of each entry.** Inputs, Process, Outputs, Transformation (how input data become output data), Research role (the element of the paper the callable implements, with a quotation), Equations, and Implementation distinction (a choice the code makes that the paper leaves open, or a limit on what the result shows).
+
+**Notation.** Bank $i$, event date $t$, quarter $q$, month $m$, horizon $h$. $\Delta p_{i,t}^{ER}$ is the event-window return and $\Delta p_{i,t}^{CC}$ the close-to-close return, both in log points times 100. $OAS_{t}$ is the Canadian corporate option-adjusted spread in basis points. $v_{t}$ is the raw surprise, $v_{t}^{CS}$ its credit-supply component and $v_{t}^{C}$ its residual component.
+
+**Data boundary.** The published figures are comparison targets stored in `STUDY_CONFIG`. No orchestrator returns them as computed results. The notebook ships with synthetic input data, because the Bloomberg feeds are proprietary. Its estimates therefore show that the code runs; they are not evidence about Canadian banks.
+
+### Task 1 — `run_task_1`
+
+- **Inputs**: `feeds` (seven raw frames, `df_f1` to `df_f7`: equity prices, earnings events, market capitalisation, corporate spreads, monthly macro series, U.S. bank surprises, trading calendar), `config`, `output_dir`.
+- **Process**: `detect_schema_task_1` audits columns, types, null rates and primary keys; `enforce_schema_task_1` casts a copy to the canonical types; `run_ingestion_assertions_task_1` runs 24 assertions in order and stops at the first failure; `verify_provenance_and_timezones_task_1` checks time zones, tickers and data vintages.
+- **Outputs**: `feeds` (typed copies), `schema_audit_report`, `reconciliation_report`, `provenance_ledger`, `task_ledger`, plus JSON audit files.
+- **Transformation**: raw frames become typed, validated frames together with a record of every cast and every check. No value is imputed.
+- **Research role**: enforces the sample the paper states. It collects events "for the Canadian-listed tickers of the six large Canadian banks" and covers "2002:Q4 to 2026:Q1".
+- **Equations**: the reconciliation identity between bank-days, announcement days and other days:
+
+$$
+6\times 5676=34056=33513+543.
+$$
+
+- **Implementation distinction**: the 543 announcements are verified by matching the price and event feeds, because every row of the price feed is a trading session and its session flag cannot count announcements.
+
+### Task 2 — `run_task_2`
+
+- **Inputs**: `feeds` (the raw feeds), `config`, `derived_dir`, `logs_dir`, `task_ledger_path`.
+- **Process**: `cleanse_feeds_task_2` casts, normalises, sorts and indexes each feed and stores it as Parquet; `audit_missingness_task_2` runs read-only checks on prices, timestamps, spreads and macro coverage; `reconcile_cross_feeds_task_2` compares dates and counts across feeds.
+- **Outputs**: `feeds` (cleansed), `cleansing_ledger`, `missingness_audit`, `coverage_matrix`, `reconciliation_report`.
+- **Transformation**: validated frames become sorted, uniquely indexed frames with conserved row counts, plus a coverage matrix of the monthly series. This is the first checkpoint from which later runs can restart.
+- **Research role**: prepares the data the paper merges: "We merge these data with the monthly purged credit-supply bank net-worth shock", the corporate spread and aggregate market capitalisation.
+- **Equations**: the row-conservation condition, with $N_{f}$ the number of rows of feed $f$:
+
+$$
+N_{f}^{\mathrm{post}}=N_{f}^{\mathrm{pre}},\qquad f=1,\dots,7.
+$$
+
+- **Implementation distinction**: missing values are reported and never filled. A failed cross-feed check is logged as drift and counted in the ledger.
+
+### Task 3 — `run_task_3`
+
+- **Inputs**: `df_f2` (earnings events), `df_f7` (trading calendar with the opening and closing time of each session), `config`, three output paths.
+- **Process**: `filter_er_events_task_3` keeps events of type ER; `classify_event_timing_task_3` applies a six-rule ladder; `persist_and_audit_timing_task_3` validates the labels and stores the panel.
+- **Outputs**: `df_events_raw`, `df_events_classified` (with `timing_class`), `filter_ledger`, `timing_audit`.
+- **Transformation**: each announcement and its timestamp become one of three labels: `PRE_OPEN`, `INTRADAY` or `POST_CLOSE`.
+- **Research role**: implements the event selection and the rule for missing times: "When Bloomberg reports an earnings-release date but no announcement time, we classify the event as occurring before the market opens."
+- **Equations**: when the vendor's before-open and after-close flags are unset, with announcement time $\tau$, opening time $o_{t}$ and closing time $c_{t}$:
+
+$$
+\mathrm{class}=\begin{cases}\mathrm{PRE}, \quad \tau\ \text{missing or}\ \tau\lt o_{t}\cr \mathrm{INTRADAY}, \quad o_{t}\le\tau\le c_{t}\cr \mathrm{POST}, \quad \tau\gt c_{t}\end{cases}
+$$
+
+- **Implementation distinction**: opening and closing times come from the calendar row of that date, so a 13:00 early close is handled correctly. The vendor flags take precedence over the clock time.
+
+### Task 4 — `run_task_4`
+
+- **Inputs**: `df_events_classified`, `df_f1` (prices), `df_f7` (calendar), `config`, three output paths, `enforce_mean_check`.
+- **Process**: `assemble_return_endpoints_task_4` joins the prices of the announcement day and the next session; `compute_three_branch_returns_task_4` computes the returns; `verify_and_persist_returns_task_4` audits and stores them.
+- **Outputs**: `df_events_with_returns` (with `dP_ER` and `dP_CC`) and `return_audit`.
+- **Transformation**: two prices per event, chosen by the timing label, become one log return in points times 100.
+- **Research role**: implements the timing-adjusted window, which "isolates the stock-price movement over the window in which investors first incorporate the earnings news".
+- **Equations**: with opening price $P^{o}$ and closing price $P^{c}$:
+
+$$
+\Delta p_{i,t}^{ER}=100\times\begin{cases}\ln P_{i,t}^{o}-\ln P_{i,t-1}^{c}, \quad \text{pre-open}\cr \ln P_{i,t}^{c}-\ln P_{i,t}^{o}, \quad \text{intraday}\cr \ln P_{i,t+1}^{o}-\ln P_{i,t}^{c}, \quad \text{post-close}\end{cases}
+$$
+
+- **Implementation distinction**: prices are never carried forward. In the full sample the run stops if the mean return is not small relative to its standard deviation; in reduced samples the same breach is recorded as drift.
+
+### Task 5 — `run_task_5`
+
+- **Inputs**: `df_events_with_returns`, `df_f4` (daily corporate spreads), `df_f7`, `config`, four output paths.
+- **Process**: `align_oas_event_windows_task_5` computes the spread change of each event; `audit_oas_missingness_task_5` confirms the expected number of events without a spread; `compute_attenuation_diagnostic_task_5` compares partial-day and full-day co-movement.
+- **Outputs**: `df_events_with_returns_oas` (with `dOAS`), `missingness_ledger`, `attenuation_diagnostic`.
+- **Transformation**: daily spread levels become one basis-point change per event, matched to its timing label.
+- **Research role**: implements "the closest daily window implied by the earnings-release timing", since spreads are observed only once a day.
+- **Equations**:
+
+$$
+\Delta OAS_{t}=\begin{cases}OAS_{t}-OAS_{t-1}, \quad \text{pre-open or intraday}\cr OAS_{t+1}-OAS_{t}, \quad \text{post-close}\end{cases}
+$$
+
+- **Implementation distinction**: the paper does not name the Bloomberg spread index (gap GAP-G4). The attenuation diagnostic is an addition: it measures how far pairing a part-day return with a full-day spread change weakens the covariance.
+
+### Task 6 — `run_task_6`
+
+- **Inputs**: `df_events_with_returns_oas` (543 events), `config`, `derived_dir`, `logs_dir`, `task_ledger_path`.
+- **Process**: `build_common_sample_task_6` keeps events with both a return and a spread change; `build_display_sample_task_6` removes extreme earnings surprises for the scatter plots; `record_checkpoint_ledger_task_6` stores the samples and the list of excluded events.
+- **Outputs**: `df_events_with_returns_oas` (with sample flags), `df_events_common` (540 events), `df_events_display` (539 events), `checkpoint_ledger`.
+- **Transformation**: one event panel becomes two nested samples by explicit row filters. This is the second checkpoint.
+- **Research role**: implements the restriction to "a common sample in which both the stock-price change and the OAS change are observed".
+- **Equations**: with earnings surprise $ES_{i,t}$:
+
+$$
+543\to 540\ \ (\Delta p^{ER}\ \text{and}\ \Delta OAS\ \text{observed}),\qquad 540\to 539\ \ (\lvert ES_{i,t}\rvert\le 100).
+$$
+
+- **Implementation distinction**: the second filter serves Task 8 and Figures 3 and 12 only. The shocks and the projections always use the 540-event sample.
+
+### Task 7 — `run_task_7`
+
+- **Inputs**: `df_f1` (34,056 bank-days), `df_events_classified`, `config`, `output_dir`.
+- **Process**: `build_pooled_bank_day_panel_task_7` flags announcement days and computes close-to-close returns; `compute_table1_pooled_battery_task_7` and `compute_table2_per_bank_battery_task_7` compute summary statistics and tests; `verify_table7_targets_task_7` compares them with the published values.
+- **Outputs**: `df_f1` (with flag and return), `table1`, `table2`, `verification`, `task_ledger`.
+- **Transformation**: daily returns, their absolute values and their squares become group means, medians and test p-values, pooled and per bank.
+- **Research role**: reproduces Tables 1 and 2. Table 1 is used "to validate that earnings announcements are information events".
+- **Equations**:
+
+$$
+\Delta p_{i,t}^{CC}=100\left[\log(P_{i,t}^{\mathrm{close}})-\log(P_{i,t-1}^{\mathrm{close}})\right].
+$$
+
+- **Implementation distinction**: the paper names a two-sample $t$-test, a variance test and a rank-sum test. The code uses the Welch form of the $t$-test, the median-centred Levene test and the two-sided Mann–Whitney test.
+
+### Task 8 — `run_task_8`
+
+- **Inputs**: `df_events_common`, `df_events_display`, `config`, `output_dir`, optional `task_1_result`.
+- **Process**: `fit_pooled_es_ols_task_8` fits the pooled regression; `fit_per_bank_es_ols_task_8` repeats it for each bank; `verify_es_validation_fidelity_task_8` compares the fits with Figures 3 and 12.
+- **Outputs**: `pooled`, `per_bank`, `fidelity`, the path of the stored results, `task_ledger`.
+- **Transformation**: 539 pairs of earnings surprise and event-window return become a slope, its standard error, a $t$-statistic and an $R^{2}$, pooled and per bank.
+- **Research role**: tests the paper's premise that "positive Bloomberg earnings surprises should be associated with positive stock-price reactions".
+- **Equations**: the fitted line of Figure 3, with published slope 0.069, standard error 0.006 and $R^{2}=0.205$:
+
+$$
+\Delta p_{i,t}^{ER}=a+b\thinspace ES_{i,t}+\varepsilon_{i,t}.
+$$
+
+- **Implementation distinction**: the surprise is measured in Canadian dollars per share, because the paper does not state its unit (gap GAP-G6).
+
+### Task 9 — `run_task_9`
+
+- **Inputs**: `df_events_common`, `config`, `estimates_dir`, `logs_dir`, `task_ledger_path`, optional `upstream_results`.
+- **Process**: `build_event_time_lags_task_9` builds lags inside each bank; `run_per_bank_autocorr_task_9` and `run_pooled_autocorr_task_9` run the tests; `compute_acf_curves_task_9` estimates autocorrelations; `verify_table3_targets_task_9` compares them with Table 3.
+- **Outputs**: `df_events_lagged`, `table3_per_bank`, `table3_pooled`, paths of the stored table and curves, `task_ledger`.
+- **Transformation**: event-window returns ordered by announcement become test statistics for serial correlation up to four lags and autocorrelations up to eight.
+- **Research role**: reproduces Table 3 and Figures 13 to 15, where lags are "defined within each bank by ordering earnings announcements chronologically".
+- **Equations**: the pooled regression with bank effects $\mu_{i}$ and event index $k$, tested under $\rho_{1}=\dots=\rho_{4}=0$:
+
+$$
+\Delta p_{i,k}^{ER}=\mu_{i}+\sum_{\ell=1}^{4}\rho_{\ell}\thinspace\Delta p_{i,k-\ell}^{ER}+\varepsilon_{i,k}.
+$$
+
+- **Implementation distinction**: the Ljung–Box statistic is computed on the residuals of the AR(4) regression. Standard errors clustered on only six banks are imprecise, so the pooled tests need caution.
+
+### Task 10 — `run_task_10`
+
+- **Inputs**: `feeds` (holding `df_f3`, daily market capitalisation, and `df_events_common`), `config`, `output_dir`.
+- **Process**: `compute_quarterly_mc_weights_task_10` builds the bank shares; `attach_lagged_weights_and_raw_shock_task_10` joins the previous quarter's share to each event; `audit_raw_shock_distribution_task_10` describes the result.
+- **Outputs**: `df_weights_q`, `weights_diagnostics`, `event_audit`, `df_events_with_raw_shock` (with `omega_used` and `v_t`), `raw_shock_audit`.
+- **Transformation**: daily market values become quarterly shares; each event return is multiplied by its bank's lagged share.
+- **Research role**: builds the raw surprise. Its weights "are lagged by one quarter, so they are predetermined relative to the earnings announcement".
+- **Equations**:
+
+$$
+\omega_{i,q}=\frac{MC_{i,q}}{\sum_{j=1}^{N}MC_{j,q}},\qquad v_{t}=\sum_{i=1}^{N}\omega_{i,q(t)-1}\thinspace\Delta p_{i,t}^{ER}.
+$$
+
+- **Implementation distinction**: the last daily value of each quarter is used, because the paper does not state the convention (gap GAP-G7). Each announcement stays a separate event; the sum over banks is completed when events are added up by month in Task 13.
+
+### Task 11 — `run_task_11`
+
+- **Inputs**: `df_events_common` (with `v_t` and `dOAS`), `config`, `output_dir`, optional `v_pm`.
+- **Process**: `orthogonalize_event_innovations_task_11` factors the covariance matrix; `sweep_admissible_rotations_task_11` tests angles from 0 to 90 degrees in steps of 0.01; `select_rotation_and_build_table4_task_11` selects the median angle and checks the identities.
+- **Outputs**: `events` (with `v_cs` and `v_c`), `table4_diagnostics`, `ortho`, `rotation_result`, `task_ledger`.
+- **Transformation**: the pair (raw surprise, spread change) becomes two uncorrelated components that add up exactly to the raw surprise.
+- **Research role**: implements the paper's central step, which uses "the median admissible rotational angle" and reproduces Table 4, where the published median is 43.41 degrees.
+- **Equations**: with $\Sigma=PP'$, $P$ lower triangular, $\tilde z_{t}=P^{-1}z_{t}$ and $C(\theta)=P\thinspace R(\theta)$:
+
+$$
+v_{t}^{CS}=C_{11}(\cos\theta\thinspace\tilde z_{1,t}-\sin\theta\thinspace\tilde z_{2,t}),\qquad v_{t}^{C}=C_{12}(\sin\theta\thinspace\tilde z_{1,t}+\cos\theta\thinspace\tilde z_{2,t}),
+$$
+
+$$
+v_{t}=v_{t}^{CS}+v_{t}^{C},\qquad \operatorname{cov}(v_{t}^{CS},\Delta OAS_{t})\lt 0,\qquad \operatorname{cov}(v_{t}^{C},\Delta OAS_{t})\gt 0.
+$$
+
+- **Implementation distinction**: the paper does not state the factorisation or the scaling (gap GAP-G2). The code uses a Cholesky factor of the unstandardised data. The restrictions define a set of valid angles, so the median is a convention and not an estimate.
+
+### Task 12 — `run_task_12`
+
+- **Inputs**: `df_events_common`, `task10_output`, `task11_output`, `config`, `output_dir`.
+- **Process**: `classify_supply_events_task_12` labels each event by sign; `construct_poormans_event_shock_task_12` builds the alternative shock; `verify_poormans_ladder_correlations_task_12` correlates it with the rotation shocks of Table 4.
+- **Outputs**: `df_events_final` (with `event_class`, `v_pm_event` and `v_cs`), `classification_audit`, `shock_audit`, `ladder_correlations`, `table4_diagnostics`, file paths, `task_ledger`.
+- **Transformation**: an event keeps its full weighted surprise when price and spread move in opposite directions, and is set to zero otherwise.
+- **Research role**: implements the poor man's rule: observations "in which bank stock prices and OAS changes move in opposite directions are classified as credit-supply news".
+- **Equations**: the published correlation with the benchmark shock is 0.70.
+
+$$
+v_{i,t}^{PM}=\mathbb{1}\left[\Delta p_{i,t}^{ER}\times\Delta OAS_{t}\lt 0\right]\omega_{i,q(t)-1}\thinspace\Delta p_{i,t}^{ER}.
+$$
+
+- **Implementation distinction**: an event whose return or spread change is zero, within a tolerance of $10^{-12}$, is assigned to the residual group. The shock is not scaled at this stage.
+
+### Task 13 — `run_task_13`
+
+- **Inputs**: `df_events_common` (event frame with `ann_date`, `v_t`, `v_cs`, `v_pm_event`), `config`, `output_dir`, `logs_dir`.
+- **Process**: `aggregate_monthly_shocks_task_13` sums events by calendar month; `normalize_monthly_shocks_task_13` scales each series; `audit_count_dependence_task_13` relates shock size to the number of events.
+- **Outputs**: `df_shocks_monthly` (raw and standardised series), `df_monthly`, the three standard deviations, `count_dependence_audit`, `metadata`, file paths, `task_ledger`.
+- **Transformation**: the event shocks become three monthly series over 282 months, each with unit standard deviation.
+- **Research role**: implements the sentence "We aggregate the event-level shock to the monthly frequency and normalize it by its sample standard deviation."
+- **Equations**: with $s$ the sample standard deviation over all months:
+
+$$
+v_{m}^{CS}=\sum_{t\in m}v_{t}^{CS},\qquad \bar v_{m}^{CS}=\frac{v_{m}^{CS}}{s(v^{CS})}.
+$$
+
+- **Implementation distinction**: months without an announcement are zero, not missing. The series is divided by its standard deviation but not demeaned, as the paper describes a division only.
+
+### Task 14 — `run_task_14`
+
+- **Inputs**: `df_events_common`, `df_f6` (raw and purged U.S. bank surprises), `config`, four output paths, `accept_observed_sample`.
+- **Process**: `align_us_lags_task_14` attaches the last three U.S. surprises dated strictly before each event; `estimate_ua_regressions_task_14` fits three regressions; `audit_ua_gate_task_14` compares them with Table 5.
+- **Outputs**: `df_us_predictors_wide`, `fit_results`, `audit`, file paths, `task_ledger`.
+- **Transformation**: 276 Canadian events before October 2020 and their U.S. predictors become coefficients, joint tests and adjusted $R^{2}$ values.
+- **Research role**: tests whether the shock is new information. The paper concludes that its preferred shock "is not predictable from U.S. bank earnings-news shocks observed before the Canadian earnings announcement".
+- **Equations**: the joint null is $\beta_{1}=\beta_{2}=\beta_{3}=0$; the published p-values are 0.082, 0.292 and 0.818.
+
+$$
+s_{t}^{CAN}=\alpha+\sum_{\ell=1}^{3}\beta_{\ell}\thinspace s_{t_{\ell}(t)}^{US}+u_{t}.
+$$
+
+- **Implementation distinction**: the paper says only that standard errors are robust; the code uses the HC1 form. The audit records that failing to reject with 276 observations is not proof of independence.
+
+### Task 15 — `run_task_15`
+
+- **Inputs**: `df_f3`, `df_f4`, `df_f5` (monthly macro series), `config`, `output_dir`, optional `sample_start` and `sample_end`.
+- **Process**: `assemble_monthly_panel_task_15` converts daily series to months and aligns them; `construct_real_bank_mc_task_15` deflates bank market value; `build_coverage_ledger_task_15` records the availability of all 28 outcomes.
+- **Outputs**: `df_macro_panel`, `coverage_ledger`, `task_ledger`, file paths.
+- **Transformation**: daily spreads, daily market values and monthly macro series become one monthly panel of 282 rows.
+- **Research role**: implements the monthly conversion: "The daily OAS series is converted to monthly frequency using the last available observation in each month."
+- **Equations**: with $d(m)$ the last valid day of month $m$:
+
+$$
+MC_{m}=\sum_{i=1}^{N}MC_{i,d(m)},\qquad MC_{m}^{\mathrm{real}}=100\left[\ln MC_{m}-\ln CPI_{m}\right].
+$$
+
+- **Implementation distinction**: the paper reports real market value without naming the deflator; the code uses consumer prices (gap GAP-G5). Missing months stay missing.
+
+### Task 16 — `assign_cumulation_task_16`
+
+- **Inputs**: `df_macro_panel`, `config`, optional `output_dir`.
+- **Process**: runs the log-cumulative rule for 20 outcomes, the forward-level rule for 7 and the level-change rule for unemployment, the same logic as `build_log_cumulative_panels_task_16`, `build_forward_level_panels_task_16` and `build_unemployment_level_change_panel_task_16`, then stacks the results.
+- **Outputs**: a pair: `df_Y_panel`, indexed by outcome, horizon and date, and a 28-row ledger of conventions, units and valid observations.
+- **Transformation**: 28 monthly series become 1,036 dependent variables, one for each outcome and each of the 37 horizons.
+- **Research role**: implements Equations (2) and (3). For unemployment, "the dependent variable is the change in the unemployment rate relative to the month before the shock".
+- **Equations**: the first rule applies to $y=100\ln(\cdot)$ and, without the logarithm, to unemployment:
+
+$$
+Y_{t+h}^{(h)}=y_{t+h}-y_{t-1}\qquad(2),\qquad\qquad Y_{t+h}^{(h)}=y_{t+h}\qquad(3).
+$$
+
+- **Implementation distinction**: the forward-level rule covers the corporate spread and the policy rate, as the paper states. The code extends it to the five bond and mortgage spreads.
+
+### Task 17 — `run_task_17`
+
+- **Inputs**: `df_macro_panel`, `df_Y_panel`, `df_shocks_monthly`, `config`, `output_dir`.
+- **Process**: `build_control_matrix_task_17` builds the controls; `estimate_lp_horizons_task_17` estimates one regression per outcome and horizon; `verify_lp_targets_task_17` compares the paths with Figure 6. In the benchmark folder it also estimates the raw and poor man's shocks (Figures 9 and 10).
+- **Outputs**: a pair: the results frame (`beta`, `se`, 68 and 90 percent bands, `n_obs`) and the verification record.
+- **Transformation**: the standardised shock, the lagged controls and the outcome panel become impulse responses.
+- **Research role**: estimates the paper's main result. The coefficient "traces the dynamic response of the outcome variable at horizon h to a favorable bank net-worth shock".
+- **Equations**: Equation (1), estimated separately for each horizon from 0 to 36, with Newey–West standard errors and 36 lags:
+
+$$
+Y_{t+h}^{(h)}=\alpha_{h}+\beta_{h}v_{t}^{CS}+\Gamma_{h}'X_{t-1}+u_{t+h}^{(h)}.
+$$
+
+- **Implementation distinction**: the paper says only that the controls are six lags of Canadian macro-financial variables. The code uses seven series, giving 42 columns, plus a pandemic dummy lagged by one month (gap GAP-G1).
+
+### Task 18 — `run_task_18`
+
+- **Inputs**: `df_macro_panel` (with `OAS_m`), `df_Y_panel`, `df_shocks_monthly`, `X_shared` (the controls of Task 17), `config`, `output_dir`.
+- **Process**: `estimate_first_stage_18` regresses the spread on the shock at each horizon; `estimate_iv_second_stage_18` estimates the effect of the instrumented spread; `verify_iv_profile_18` compares the results with Figure 11.
+- **Outputs**: `df_first_stage`, `df_iv_results`, `verification`, `task_ledger`.
+- **Transformation**: the same shock and controls become responses to a one-basis-point rise in the corporate spread induced by bank news.
+- **Research role**: implements "the local projection IV specification". The published first-stage $F$ statistics range from 10.18 to 13.15, with a median of 12.20.
+- **Equations**: the second stage (4) and the first stage (5):
+
+$$
+Y_{t+h}^{(h)}=\alpha_{h}+\theta_{h}\widehat{OAS}_{t}+\Gamma_{h}'X_{t-1}+u_{t+h}^{(h)},\qquad OAS_{t}=\pi v_{t}^{CS}+\Lambda'X_{t-1}+\eta_{t}.
+$$
+
+- **Implementation distinction**: the first stage is re-estimated on the sample of each horizon. Anderson–Rubin confidence bounds, which the paper does not report, are added because the instrument is only marginally strong. The shock is also the instrument, so this is a rescaling of Task 17 and not independent evidence.
+
+### Task 19 — `master_orchestrator_task_19`
+
+- **Inputs**: `feeds`, `config`, optional `overrides` (rotation weight, lags, trend, sample bounds, excluded banks, checkpoint and exit stage), `output_root`.
+- **Process**: as the top-level orchestrator of the study, resolves the overrides once, builds a stage plan and runs Tasks 1 to 18 in order, starting from a checkpoint or stopping early when asked. The companion `run_rotation_sensitivity_task_19` repeats the analysis at five rotation angles and audits the signs.
+- **Outputs**: a read-only mapping from `Task_01` to `Task_18`; with the extended exit, also `rotation_ladder` and `rotation_sensitivity`.
+- **Transformation**: seven raw feeds and one configuration become every result of the benchmark study.
+- **Research role**: runs the full design and supplies Figures 17 and 18, which use "two alternative rotations from the central part of the admissible set".
+- **Equations**: the rotation angle for weight $w$; the benchmark is $w=0.50$ and the central alternatives are 0.25 and 0.75:
+
+$$
+\theta(w)=\theta_{\min}+w\left(\theta_{\max}-\theta_{\min}\right),\qquad w\in\lbrace 0.01,0.25,0.50,0.75,0.99\rbrace.
+$$
+
+- **Implementation distinction**: the weights 0.01 and 0.99 are stress tests and not plausible alternatives. Variant runs share some root folders with the benchmark, so they can overwrite its early-stage files.
+
+### Task 20 — `run_task_20`
+
+- **Inputs**: `df_macro_panel`, `df_Y_panel`, `benchmark_shock`, `config`, `output_dir`, optional `benchmark_lp_results`.
+- **Process**: `execute_specification_variants_task_20` runs two variants through `run_spec_variant_task_20`: two lags without a trend, and six lags with a linear trend. `verify_spec_sensitivity_task_20` compares the signs with the benchmark.
+- **Outputs**: `benchmark_lp_results`, `variants`, `spec_sensitivity`, `benchmark_shock_sha256`, `parameters`, `output_dir`.
+- **Transformation**: one unchanged shock and two alternative control matrices become two further sets of impulse responses.
+- **Research role**: reproduces Figures 19 and 20, the checks that use "only two monthly lags of the Canadian controls" and "a linear deterministic time trend".
+- **Equations**: Equation (1) with $K$ control lags and a trend coefficient $\delta_{h}$. The variants are $K=2$ with $\delta_{h}=0$, and $K=6$ with $\delta_{h}$ free:
+
+$$
+Y_{t+h}^{(h)}=\alpha_{h}+\beta_{h}v_{t}^{CS}+\sum_{k=1}^{K}\Gamma_{h,k}'x_{t-k}+\phi_{h}COVID_{t-1}+\delta_{h}(t-1)+u_{t+h}^{(h)}.
+$$
+
+- **Implementation distinction**: the shock is compared by SHA-256 digest before and after, so a difference can only come from the specification. A sign change in a primary outcome stops the task.
+
+### Task 21 — `run_task_21`
+
+- **Inputs**: `feeds`, `config`, `derived_dir`, `estimates_dir`, `logs_dir`, `task_ledger_path`, optional Task 1 and Task 3 results.
+- **Process**: runs the benchmark, then `run_sample_variant_task_21` for the pre-2020 and post-2010 samples; `summarize_sample_sensitivity_task_21` evaluates twelve checks; `audit_sample_sensitivity_task_21` stores them.
+- **Outputs**: `benchmark`, `pre-2020`, `post-2010`, `summary`, `audit`.
+- **Transformation**: the raw feeds restricted to a period become a new shock, a new scaling and new impulse responses.
+- **Research role**: reproduces Figures 21 and 22, which ask "whether the benchmark results are driven by particular parts of the sample".
+- **Equations**: every quantity is recomputed on the events and months of period $S$:
+
+$$
+\bar v_{m}^{CS,S}=\frac{\sum_{t\in m,\thinspace t\in S}v_{t}^{CS,S}}{s_{S}(v^{CS,S})},\qquad S\in\lbrace\text{pre-2020},\ \text{post-2010}\rbrace.
+$$
+
+- **Implementation distinction**: the preceding quarter of market values is kept so that the first events of a period still have a lagged weight.
+
+### Task 22 — `run_task_22`
+
+- **Inputs**: `feeds`, `config`, `output_dir`.
+- **Process**: `execute_exclusion_variants_task_22` runs the chain from raw data to local projections without RBC, without TD and without both; `audit_exclusion_sensitivity_task_22` checks the signs of the main responses.
+- **Outputs**: `variants` (one result per exclusion) and `audit`.
+- **Transformation**: feeds of the remaining banks become new weights, a new rotation, a new scaling and new impulse responses.
+- **Research role**: reproduces Figures 23 to 25, where the authors "repeat the shock-construction procedure using the remaining banks".
+- **Equations**: the weights are normalised again over the banks outside the excluded set $E$:
+
+$$
+\omega_{i,q}^{E}=\frac{MC_{i,q}}{\sum_{j\notin E}MC_{j,q}},\qquad E\in\lbrace\lbrace RBC\rbrace,\lbrace TD\rbrace,\lbrace RBC,TD\rbrace\rbrace.
+$$
+
+- **Implementation distinction**: the shock is rebuilt, not trimmed. The task fails if a rebuilt shock has the same standard deviation as the benchmark, which would show that nothing was recomputed.
+
+### Task 23 — `run_task_23`
+
+- **Inputs**: `task1_output` (feeds), `task13_output` (monthly shocks), `config`, `output_dir`, `logs_dir`, optional `outcome_list`.
+- **Process**: `run_extended_outcome_classes_task_23` estimates 21 further outcomes in four classes (spreads, credit, sectors, labour); `assert_unemployment_level_change_task_23` guards the unemployment rule; `audit_extended_outcomes_task_23` compares the paths with the published figures.
+- **Outputs**: `df_lp_results_ext` (37 rows per outcome), `extended_outcome_audit`, `df_macro_panel`, file paths, `task_ledger`.
+- **Transformation**: the benchmark shock and an enlarged control matrix become impulse responses for each additional outcome.
+- **Research role**: reproduces Figures 7, 8 and 26 to 28. Each regression adds "six lags of the corresponding outcome" to the benchmark controls.
+- **Equations**: with $y_{t-k}$ the lags of the outcome itself:
+
+$$
+Y_{t+h}^{(h)}=\alpha_{h}+\beta_{h}v_{t}^{CS}+\Gamma_{h}'X_{t-1}+\sum_{k=1}^{6}\psi_{h,k}\thinspace y_{t-k}+u_{t+h}^{(h)}.
+$$
+
+- **Implementation distinction**: the paper does not give the database codes of these 21 series (gap GAP-G9). A series that is absent is marked unavailable and never constructed.
+
+### Task 24 — `run_task_24`
+
+- **Inputs**: `feeds`, `config` (with `VERIFICATION_TARGETS`), `output_root`, optional `dependency_bundles` (finished results of Tasks 1 to 23) and `target_actuals`.
+- **Process**: `execute_full_pipeline_sequence_task_24` runs or validates Tasks 1 to 23; `evaluate_all_verification_targets_task_24` compares each computed value with the published one; `emit_reconciliation_and_discrepancy_reports_task_24` writes both reports.
+- **Outputs**: `execution_order`, `task_ledger`, `stage_bundles`, `fidelity_report`, `discrepancy_report`, and the paths of the JSON report and the Markdown ledger.
+- **Transformation**: results and published values become a verdict for each target: passed, failed or unavailable.
+- **Research role**: tests the reproduction against the published numbers, for example "the pooled slope is -0.123, with a standard error of 0.077".
+- **Equations**: the pass rule for a scalar target with tolerance $\varepsilon$; range targets and bounds on p-values have their own rules:
+
+$$
+\mathrm{pass}=\mathbb{1}\left[\lvert\mathrm{actual}-\mathrm{target}\rvert\le\varepsilon\right].
+$$
+
+- **Implementation distinction**: a missed count target stops the run, except for differences in per-bank splits and in the 276-event sample. All other misses are reported with a likely source. On the synthetic data most targets are missed, as expected.
+
+### Task 25 — `run_task_25`
+
+- **Inputs**: `pipeline_outputs` (projection results by variant, IV results, event samples, weights, shocks, autocorrelations, table results), `config`, four artefact folders, `task_ledger_path`.
+- **Process**: `render_irf_figures_task_25` draws the impulse responses; `render_scatter_timeseries_task_25` draws the scatter, time-series and autocorrelation figures; `render_tables_and_package_task_25` writes Tables 1 to 5, a README and the manifest.
+- **Outputs**: `figures`, `footer_stats`, `tables`, `readme`, `package_manifest`, `irf_figures`, `scatter_figures`, `task_ledger_record`.
+- **Transformation**: numerical results become figures, tables in LaTeX and Markdown, and a list of SHA-256 digests of the stored artefacts.
+- **Research role**: presents results in the paper's format, in which "Dark and light shaded areas denote 68 and 90 percent confidence intervals".
+- **Equations**: the bands drawn around each response:
+
+$$
+\hat\beta_{h}\pm 1.000\thinspace\widehat{se}_{h}\ \ (68\ \text{percent}),\qquad \hat\beta_{h}\pm 1.645\thinspace\widehat{se}_{h}\ \ (90\ \text{percent}).
+$$
+
+- **Implementation distinction**: Figure 1 is a conceptual diagram and is not rendered. Figures plot horizons 0 to 35, as in the paper, although horizon 36 is also estimated.
