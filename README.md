@@ -102,7 +102,11 @@ This project implements the methodology of Camara and Latif (2026). Its core is 
 - **Organisation.** The code is organised as **25 tasks**, each in its own cell with a final orchestrator.
 - **Key callable.** `master_orchestrator_task_19` runs Tasks 1 to 18 in one call. The usage example demonstrates it.
 
-![Inputs, processes and outputs of the study in 19 stages](images/upsampled/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png)
+<div align="center">
+  <a href="https://github.com/chirindaopensource/bank_earnings_credit_supply_and_the_macro_economy/blob/main/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png">
+    <img src="https://raw.githubusercontent.com/chirindaopensource/bank_earnings_credit_supply_and_the_macro_economy/main/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png" alt="Inputs, processes and outputs of the study in 19 stages" width="100%">
+  </a>
+</div>
 
 *Overview of the pipeline in 19 stages. The finding shown is the paper's: output rises by about 0.4 percent, with a peak 12 to 15 months after a one-standard-deviation favourable shock.*
 
@@ -209,10 +213,6 @@ The paper reports first-stage $F$ statistics from 10.18 to 13.15, which is margi
 
 ## Methodology Implemented
 
-![Inputs, seven processes and outputs of the study](images/upsampled/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_2.png)
-
-*Inputs, processes and outputs. The responses shown are those the paper reports.*
-
 The notebook works through the paper in nine phases.
 
 **Phase I: Ingestion (Tasks 1 and 2).**
@@ -266,10 +266,6 @@ The notebook works through the paper in nine phases.
 
 - *Task 24* compares the results with 152 published values and writes a report with a likely source for each difference.
 - *Task 25* draws Figures 2 to 28 and writes Tables 1 to 5 and the package manifest.
-
-![From the raw bank equity surprise to the purged credit-supply shock](images/upsampled/bank_earnings_credit_supply_and_the_macro_economy_ipo_main_3.png)
-
-*From the raw surprise to the purged shock. The external gate shows the paper's Table 5: past U.S. bank surprises do not predict the purged shock in the third column (p = 0.818). A high p-value is an absence of evidence for predictability. It does not prove independence.*
 
 ## Core Components (Notebook Structure)
 
@@ -2209,16 +2205,14 @@ The *Study Execution* cell writes to `notebook_study_outputs` in the working dir
 ```text
 bank_earnings_credit_supply_and_the_macro_economy/
 ├── bank_earnings_credit_supply_and_the_macro_economy_draft.ipynb   # the notebook: Tasks 1-25
+├── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png   # Inputs-Processes-Outputs diagram, part 1
+├── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_2.png   # part 2
+├── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_3.png   # part 3
 ├── config.yaml                    # study configuration: 20 sections, 1,064 values
 ├── study_config.json              # the same configuration as JSON, with a header
 ├── requirements.txt               # pinned versions of the verified environment
 ├── usage_example.md               # the verified usage example, embedded above
 ├── key_callables_discussion.txt   # inputs, process, outputs and equations of the 25 orchestrators
-├── images/
-│   └── upsampled/
-│       ├── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_1.png
-│       ├── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_2.png
-│       └── bank_earnings_credit_supply_and_the_macro_economy_ipo_main_3.png
 ├── LICENSE
 └── README.md
 ```
